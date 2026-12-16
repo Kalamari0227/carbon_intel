@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="철강산업의 EU 정책 단계와 적용 일정을 확인하고 KOTRA 브뤼셀 브리핑, KITA 통상뉴스와 보고서를 찾아보세요.">
+<title>Carbon Intelligence · EU 정책과 통상자료</title>
+<link rel="stylesheet" href="./public.css">
+<script defer src="./public.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+<a href="./" class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M31 10 18 3 5 10v16l13 7 13-7M31 18 18 11l-6 3v8l6 3 6-3" stroke="#80e6ca" stroke-width="3" fill="none"/></svg>Carbon Intelligence</a>
+<div class="right"><span>공개 열람용</span><a href="https://github.com/Kalamari0227/carbon_intel" aria-label="GitHub 저장소" target="_blank" rel="noreferrer">GitHub ↗</a></div>
+</div></header>
+<main class="wrap">
+<section class="heading"><div><p class="kicker">철강 · 탄소 · 통상</p><h1>EU 정책과 통상자료</h1></div><p id="stamp">공식 기록을 확인하고 있습니다.</p></section>
+<div id="alerts" role="status"></div>
+<nav id="tabs" aria-label="조회 화면">
+<a href="#trade" id="tab-trade">통상자료 <span></span></a><a href="#policies" id="tab-policies">EU 정책 <span></span></a><a href="#agenda" id="tab-agenda">시행·의견 일정 <span></span></a>
+</nav>
+<section class="layout" id="browse" hidden>
+<div class="catalog">
+<div class="toolbar">
+<label class="search"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="자료 검색" id="query" placeholder="주제, 기관 또는 문서 번호 검색"></label>
+<select id="filter" aria-label="분류"></select></div>
+<div class="row" id="chips"></div>
+<div class="row list-summary"><span id="howmany"></span><button id="reset" hidden>필터 초기화</button></div>
+<div id="items"></div>
+</div>
+<section id="detail" aria-label="선택 항목"></section>
+</section>
+<section id="agenda" hidden>
+<div class="row"><h2>다가오는 일정</h2><div class="row options"><select id="days" aria-label="기간"><option value="30">30일</option><option value="90" selected>90일</option><option value="365">1년</option><option value="all">전체</option></select><select id="event-kind" aria-label="일정 유형"><option value="">모든 일정</option><option value="feedback">의견 마감</option><option value="legal">법령 일정</option></select></div></div>
+<p id="count" class="note"></p>
+<div id="schedule"></div>
+<p class="note end"><a href="./eu-90.ics" download="EU-policy-90-days.ics">게시 시점 90일 캘린더 ↓</a>　저장한 파일에는 이후 변경과 화면 필터가 반영되지 않습니다.</p>
+</section>
+</main>
+<footer class="wrap"><p>유럽연합 집행위원회 <a href="https://ec.europa.eu/info/law/better-regulation/have-your-say/initiatives_en" rel="noreferrer" target="_blank">Have Your Say</a>와 EU 출판국 <a href="https://eur-lex.europa.eu/" rel="noreferrer" target="_blank">EUR-Lex</a>에 근거해 선별한 한국어 자료입니다. 법적 효력과 적용 예외는 관보와 최신 개정본에서 확인하세요.</p>
+<p>통상자료는 게시일과 주제별로 정리한 참고 목록입니다. <a href="https://dream.kotra.or.kr/kotranews/" rel="noreferrer" target="_blank">KOTRA</a>와 <a href="https://www.kita.net/" rel="noreferrer" target="_blank">한국무역협회</a>의 원문과 첨부는 각 기관에서 제공합니다. 이 공개판은 게시 시점의 기록을 보여 줍니다.</p></footer>
+</body></html>

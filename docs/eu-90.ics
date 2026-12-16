@@ -1,0 +1,158 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Carbon Intelligence//EU Policy Tracker//KO
+CALSCALE:GREGORIAN
+X-WR-CALNAME:EU 정책 일정
+BEGIN:VEVENT
+UID:8fc40db86afdba42c0af28076a020ab8a6f9ae78f979c9cf5d79ad7630f54cda@carbon
+ -intelligence.local
+DTSTAMP:20261216T212024Z
+DTSTART;VALUE=DATE:20270201
+SUMMARY:CBAM 기본법 · 회원국의 CBAM 인증서 판매 개시 · 제2
+ 0조
+DESCRIPTION:CBAM 기본법\nArt. 36.2(d)\n최신 원문과 적용 대상을
+  확인하세요.
+URL:https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02023R0956-20
+ 251020
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:824999950d18e4923671dd01144df39c7ed00835bb0123f06d403c5cdd9b81db@carbon
+ -intelligence.local
+DTSTAMP:20261216T212024Z
+DTSTART;VALUE=DATE:20270101
+SUMMARY:CBAM 기본법 · 승인 신고인의 분기 말 인증서 보유 
+ 요건 적용 · 제22조 제2항
+DESCRIPTION:CBAM 기본법\nArt. 36.2(c)\n최신 원문과 적용 대상을
+  확인하세요.
+URL:https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02023R0956-20
+ 251020
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:dfb3f0c9199f03302f239d802626b8dc5c3efa4e0b622cd40ae2113a965e8c93@carbon
+ -intelligence.local
+DTSTAMP:20261216T212024Z
+DTSTART:20261217T225959Z
+SUMMARY:CBAM 신고 절차 · 시행규칙 초안 의견 마감
+DESCRIPTION:CBAM 신고 절차\nAres(2026)10806938\n최신 원문과 적용
+  대상을 확인하세요.
+URL:https://ec.europa.eu/info/law/better-regulation/have-your-say/initiativ
+ es/16932_en
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:266ede9d909b7588b53b79f9baed5db61748792c509efcf3a472d57485b9606d@carbon
+ -intelligence.local
+DTSTAMP:20261216T212024Z
+DTSTART;VALUE=DATE:20261231
+SUMMARY:관세할당 배분 · 2026년 하반기 관세할당 배분 규칙
+  종료
+DESCRIPTION:관세할당 배분\nArt. 6\n최신 원문과 적용 대상을 
+ 확인하세요.
+URL:https://eur-lex.europa.eu/eli/reg_impl/2026/1457/oj/eng
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:6d570b9c7c17d82e6dcb3c89a4d273527db5866d858b7558affef89e50123d3a@carbon
+ -intelligence.local
+DTSTAMP:20261216T212024Z
+DTSTART;VALUE=DATE:20261231
+SUMMARY:철강 통상 규정 · 집행위의 지정 품목 편입 필요성
+  평가 기한
+DESCRIPTION:철강 통상 규정\nArt. 12.1\n최신 원문과 적용 대상
+ 을 확인하세요.
+URL:https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02026R1384-20
+ 260624
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:5c8b436ee36bb04813fa02b2eb2e7bd4a373f101b0dd0c8893f59134243346a6@carbon
+ -intelligence.local
+DTSTAMP:20261216T212024Z
+DTSTART:20270111T225959Z
+SUMMARY:ETS2 소량 배출 규제대상 검증 간소화 · 위임규칙 
+ 초안 의견 마감
+DESCRIPTION:ETS2 소량 배출 규제대상 검증 간소화\nAres(2026)117
+ 14231\n최신 원문과 적용 대상을 확인하세요.
+URL:https://ec.europa.eu/info/law/better-regulation/have-your-say/initiativ
+ es/19792_en
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:1a75133514c1122d4f858d9e3e67e23ebab69104303093eeb944968468f4a0f5@carbon
+ -intelligence.local
+DTSTAMP:20261216T212024Z
+DTSTART:20270112T225959Z
+SUMMARY:청정차량 지침 평가 · 평가 근거 모집 의견 마감
+DESCRIPTION:청정차량 지침 평가\nAres(2026)11798447\n최신 원문
+ 과 적용 대상을 확인하세요.
+URL:https://ec.europa.eu/info/law/better-regulation/have-your-say/initiativ
+ es/18052_en
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:ebba6171903f0db5cee87f4181aafaa8388981f141c3588b30f9eb8bb40fd787@carbon
+ -intelligence.local
+DTSTAMP:20261216T212024Z
+DTSTART;VALUE=DATE:20270228
+SUMMARY:에너지효율 지침 · 집행위의 지침 이행 평가·보고
+  기한
+DESCRIPTION:에너지효율 지침\nArt. 35.7\n최신 원문과 적용 대
+ 상을 확인하세요.
+URL:https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02023L1791-20
+ 260805
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:9a27418c79d060bb99df5aacbf221f91344311e5cbf370915bf0c3981dff57f8@carbon
+ -intelligence.local
+DTSTAMP:20261216T212024Z
+DTSTART:20270219T225959Z
+SUMMARY:플라스틱 포장의 바이오 기반 원료 · 공개 의견수
+ 렴 의견 마감
+DESCRIPTION:플라스틱 포장의 바이오 기반 원료\nPPWRArt8\n최
+ 신 원문과 적용 대상을 확인하세요.
+URL:https://ec.europa.eu/info/law/better-regulation/have-your-say/initiativ
+ es/19498_en
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:cdc30cde7d17feb8791783e133fa2c54c7703afe31eb074180b14fa809591d86@carbon
+ -intelligence.local
+DTSTAMP:20261216T212024Z
+DTSTART;VALUE=DATE:20270212
+SUMMARY:포장 및 포장폐기물 규정 · 회원국의 제재 규정 마
+ 련·통지 기한
+DESCRIPTION:포장 및 포장폐기물 규정\nArt. 68\n최신 원문과 
+ 적용 대상을 확인하세요.
+URL:https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02025R0040-20
+ 250122
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:645cbf9d3bf03c55e3d8672d339dae6a1128bc69026caaa49346e91efec47ad9@carbon
+ -intelligence.local
+DTSTAMP:20261216T212024Z
+DTSTART:20261224T225959Z
+SUMMARY:공공조달 법제 개정 · 규정안 의견 마감
+DESCRIPTION:공공조달 법제 개정\nCOM(2026)590\n최신 원문과 적
+ 용 대상을 확인하세요.
+URL:https://ec.europa.eu/info/law/better-regulation/have-your-say/initiativ
+ es/15492_en
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:7736e317cd506f8807f2f76e6a123c9db5826bd5d15181e35a2f556628a01eeb@carbon
+ -intelligence.local
+DTSTAMP:20261216T212024Z
+DTSTART:20270118T225959Z
+SUMMARY:지속가능성 보고 제한적 확신 검증기준 · 근거 모
+ 집 의견 마감
+DESCRIPTION:지속가능성 보고 제한적 확신 검증기준\nAres(2026
+ )10574624\n최신 원문과 적용 대상을 확인하세요.
+URL:https://ec.europa.eu/info/law/better-regulation/have-your-say/initiativ
+ es/19393_en
+TRANSP:TRANSPARENT
+END:VEVENT
+END:VCALENDAR
