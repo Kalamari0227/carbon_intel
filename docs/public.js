@@ -74,15 +74,17 @@ function group(box,name){
 function tradeDetail(d,box) {
   const isKita=d.source==='kita';
   const info=el('dl','','resource');
-  let route='브뤼셀무역관 · EU 경제통상 브리핑';
+  const briefing=d.kind==='briefing';
+  let route=briefing?'브뤼셀무역관 · EU 경제통상 브리핑':d.kind==='report'?'KOTRA 보고서 및 이슈 모니터링':'해외시장뉴스 · 통상·규제';
   if(isKita)route=d.kind==='report'?'국제무역통상연구원 / 보고서':d.kind==='supply'?'글로벌 공급망 인사이트':'통상뉴스 · 뉴스레터';
   if(isKita&&['2026-12-08','2026-12-09','2026-09-10'].includes(d.day))route='FTA 통합 플랫폼 / FTA 뉴스';
-  for(const [label,value] of [['제공 기관',isKita?'한국무역협회 (KITA)':'대한무역투자진흥공사 (KOTRA)'],['자료 구분',route],['게시일',d.day],['찾을 주제',d.title]]){
+  const keywords=d.keyword||d.title;
+  for(const [label,value] of [['제공 기관',isKita?'한국무역협회 (KITA)':'대한무역투자진흥공사 (KOTRA)'],['자료 구분',route],['게시일',d.day],['찾을 주제',keywords]]){
     info.append(el('dt',label),el('dd',value));
   }
-  box.append(info,link(isKita?'한국무역협회 홈페이지':'브리핑 원문과 첨부 보기',d.url,'primary'));
+  box.append(info,link(isKita?'한국무역협회 홈페이지':briefing?'브리핑 원문과 첨부 보기':'KOTRA 원문 보기',d.url,'primary'));
   box.append(el('p',isKita?'협회 홈페이지에서 자료 구분과 게시일, 주제어로 검색하세요. 일부 자료의 열람에는 로그인이 필요할 수 있습니다.':
-    '브뤼셀무역관의 해당 주차 게시물을 엽니다. 첨부 PDF는 KOTRA 원문에서 확인하세요.','note'));
+    briefing?'브뤼셀무역관의 해당 주차 게시물을 엽니다. 첨부 PDF는 KOTRA 원문에서 확인하세요.':'해당 자료의 공식 게시물을 엽니다. 첨부 여부와 이용 조건은 원문에서 확인하세요.','note'));
   const policies=d.policies.map(lookup).filter(Boolean);
   if(policies.length) {
     const related=group(box,'함께 볼 EU 정책');
@@ -159,7 +161,7 @@ function render() {
       if(chip==='law'&&!/발효|적용/.test(d.status))return false;
       if(chip==='plan'&&d.status!=='정책 발표')return false;
     }
-    const fields=isTrade?[d.title,d.source,d.day,kinds[d.kind],d.source==='kita'?'한국무역협회':'브뤼셀무역관 EU 경제통상 브리핑',...d.policies.map(k=>lookup(k)?.title)]:
+    const fields=isTrade?[d.title,d.keyword,d.source,d.day,kinds[d.kind],d.source==='kita'?'한국무역협회':d.kind==='briefing'?'브뤼셀무역관 EU 경제통상 브리핑':'대한무역투자진흥공사',...d.policies.map(k=>lookup(k)?.title)]:
       [d.title,d.sector,d.id,...d.docs.flatMap(x=>[x.label,x.id])];
     return fields.join(' ').toLowerCase().includes(q);
   });
