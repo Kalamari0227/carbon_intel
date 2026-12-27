@@ -4,10 +4,18 @@
 
 [일일 브리핑](https://kalamari0227.github.io/carbon_intel/#brief)에서 우선 검토할 세 가지 쟁점을 확인하고 [통합검색](https://kalamari0227.github.io/carbon_intel/#search)으로 주제, 공시 지표, 사건번호를 찾을 수 있습니다.
 
-- [영향 분석](https://kalamari0227.github.io/carbon_intel/#analysis)에서 철강산업 32개 주제의 위험과 기회, 대응 가설을 살펴보세요. AI는 사전에 정리한 검토 조건 중 하나를 선택합니다. 분석은 기업의 공식 입장이나 실제 거래를 뜻하지 않습니다.
+- [영향 분석](https://kalamari0227.github.io/carbon_intel/#analysis)에서 철강산업 32개 주제의 위험과 기회, 대응 가설을 살펴보세요. AI가 선택한 검토 조건과 [자료별 근거](https://kalamari0227.github.io/carbon_intel/#evidence/used)를 함께 표시합니다. 공개 검증을 마친 회차에서는 대조 질문, 위험, 기회, 대응 방안도 읽을 수 있습니다. 분석은 기업의 공식 입장이나 실제 거래를 뜻하지 않습니다.
 - [포스코 공시](https://kalamari0227.github.io/carbon_intel/#company)에서 42개 지표의 기간·대상 법인·원문 위치를 확인하고 [철강사 비교](https://kalamari0227.github.io/carbon_intel/#brief/peers)에서 전기로 투자 단계를 비교하세요.
 - [EU 주간 비교](https://kalamari0227.github.io/carbon_intel/#brief/weekly)와 [KOTRA 호별 비교](https://kalamari0227.github.io/carbon_intel/#brief/kotra)는 각각 공식 기록과 협회 배포가 확인된 자료의 주제를 보여 줍니다.
 - [미국 AD/CVD](https://kalamari0227.github.io/carbon_intel/#us)에서 한국산 철강 관련 공고를 품목과 사건번호로 찾고 [미국 연방관보](https://www.govinfo.gov/app/collection/FR)로 이동할 수 있습니다. 공고 하나가 여러 품목에 걸쳐 있으면 품목별로 표시합니다.
+
+## 자료실과 상세 분석
+
+- [사건 분석](https://kalamari0227.github.io/carbon_intel/#events)에는 EU 절차와 관련 통상자료가 있습니다. [자동차 조달 분석](https://kalamari0227.github.io/carbon_intel/#events/market)에서 발주처 배점, 완성차사 구매 사례와 입법안을 구분해 살펴보세요.
+- [수요산업·인증](https://kalamari0227.github.io/carbon_intel/#sectors)에서 ResponsibleSteel, ACEA, WindEurope, EUDCA의 공식 목록 188건을 기관, 자료 유형, 경로, 열람 조건, 정책, 주제, 날짜로 좁힐 수 있습니다. 일부 원문은 발행처에 로그인하거나 별도 신청해야 합니다. [정보원 및 구독](https://kalamari0227.github.io/carbon_intel/#directory)의 관심 목록은 현재 브라우저에 저장됩니다.
+- [미국 공고·결정 메모](https://kalamari0227.github.io/carbon_intel/#us/records)에서 관보 품목별 기록 136건과 공개 결정 메모 75건을 검색할 수 있습니다. [사건별 세율](https://kalamari0227.github.io/carbon_intel/#us/compare), [쟁점 이력](https://kalamari0227.github.io/carbon_intel/#us/issues), [경쟁사 요율](https://kalamari0227.github.io/carbon_intel/#us/peers), [제소업체 주장](https://kalamari0227.github.io/carbon_intel/#us/petitions), [판례](https://kalamari0227.github.io/carbon_intel/#us/court), [제도별 기여도](https://kalamari0227.github.io/carbon_intel/#us/program)를 원문과 함께 확인하세요.
+- 미국 상세 분석은 [USADCVD 공개 판본](https://github.com/Kalamari0227/USADCVD/tree/07a226c1c011551a6facd6f8cf64d8a099448f5c)의 색인과 요약을 사용합니다. 결정 메모 PDF의 파일 지문을 대조했습니다. 개별 수치와 법령 해석은 적용할 시점의 관보·결정문과 대조하세요. 미확인 수치는 0으로 처리하지 않습니다.
+- [브리핑 사진 분석](https://kalamari0227.github.io/carbon_intel/#brief/kotra)은 한 호의 사진을 기기 안에서 읽어 협회 배포본의 주제와 비교합니다. 사진과 인식한 문장은 보내거나 보관하지 않습니다. 인식 기능을 실행할 때 Tesseract.js-core 6.1.2와 한글·영문 학습 자료 1.0.0을 내려받습니다. [Apache 2.0 이용 조건](https://kalamari0227.github.io/carbon_intel/ocr-LICENSE.txt)을 참고하세요.
 
 ## 자동 갱신과 검증
 
@@ -15,7 +23,7 @@
 
 - 공시 지표는 정해진 법인·단위·기간과 공식 출처를 대조합니다. 공식 표에서 추출한 값과 검증이 끝난 새 공시 수치만 갱신합니다. 비교 기간이 확인되지 않은 경우 기존 검증값을 유지합니다.
 - KBA Europe, EUROFER, worldsteel, IEA 목록에는 공식 경로의 링크와 날짜, 자체 주제 분류를 반영합니다. IEA 공식 계정의 공유일은 원문 발행일과 구분합니다. KITA와 KOTRA의 기존 선별 목록은 검토본을 유지하고, 협회 배포가 확인된 KOTRA 브리핑은 호별로 갱신합니다.
-- EU 공식 문서의 상태와 의견 마감, 일일 분석의 주제와 가설 선택, EU 주간 기록, 미국 관보 색인을 갱신합니다. 조문별 법령 일정과 입법 이력에는 별도 검토일을 표시합니다.
+- EU 공식 문서의 상태와 의견 마감, 일일 분석의 주제와 가설 선택, EU 주간 기록, 미국 관보 색인을 갱신합니다. 조문별 법령 일정과 입법 이력에는 별도 검토일을 표시합니다. AI 서술문과 수요산업 목록, 자동차 조달 사례, 미국 결정 메모와 세부 해설은 검토본입니다. 검토본과 현재 근거가 일치하지 않는 회차에는 AI 서술문을 표시하지 않습니다.
 - PC에서는 왼쪽 메뉴를, 모바일에서는 상단 메뉴 버튼을 사용하세요. 키보드에서 `/`를 누르면 통합검색을 엽니다. 브리핑과 미국 AD/CVD에서는 방향키와 Home, End로 세부 화면을 전환할 수 있습니다.
 
 2026년 12월 27일 공개판에는 통상자료 124건, 철강·에너지 자료 97건, EU 정책 20개와 게시일 기준 90일 이내 일정 13건을 담았습니다. [EU 이사회 수정 의사일정](https://data.consilium.europa.eu/doc/document/ST-17193-2026-REV-4/en/pdf#page=3)에 나온 자동차 배출 기준과 산업가속화법의 협상 권한 논의는 채택 여부가 확인되지 않아 안건으로 표시했습니다.

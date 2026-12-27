@@ -139,7 +139,7 @@ meter::-webkit-meter-optimum-value{background:var(--primary)}
 .pick{display:block;border:0;border-top:var(--line);text-align:left;width:100%;padding:14px 18px;border-radius:0;box-shadow:none;font-weight:400}
 .pick strong{display:block;margin-top:6px;font-size:15px;font-weight:600}
 .pick .note,.summary .note{margin-top:2px}
-.pick[aria-pressed=true]{background:var(--secondary);box-shadow:inset 3px 0 var(--primary)}
+.pick[aria-pressed=true]{background:#eaeaed;font-weight:600}
 .pick:focus-visible{outline-offset:-3px}
 .agency{font-weight:600;font-size:13px}
 .tagline time,.tagline .tiny{margin-left:auto}
@@ -223,3 +223,58 @@ footer{border-top:var(--line);padding:20px 0 40px;margin-top:36px}
  .crumb{font-size:12px}
  .tools select,.tools input{padding-inline:8px}
 }
+.inlineDetail{padding:12px 0;border-top:var(--line)}
+.priorities .inlineDetail{padding-left:50px;font-size:13px}
+.inlineDetail>summary{color:var(--muted-foreground)}
+.inlineDetail[open]>summary{color:var(--primary)}
+#notice{width:min(740px,94vw);max-width:94vw}
+#notice article{min-width:0}
+#notice .close{top:8px;right:8px;background:white}
+#notice :is(h2,h3){padding-right:22px}
+.docButton{text-align:left;display:block;width:100%;padding:12px 0;border:0;border-radius:0;border-top:var(--line);box-shadow:none}
+.docButton:hover{text-decoration:underline;background:var(--sidebar)}
+.scrollTable{overflow:auto;margin:16px 0;max-width:100%;min-width:0}
+.scrollTable table{border-collapse:collapse;width:100%;font-size:13px;text-align:left}
+.scrollTable :is(th,td){padding:12px;vertical-align:top;border-bottom:var(--line);min-width:112px}
+.scrollTable th{background:var(--sidebar);white-space:nowrap}
+.scrollTable td .docButton{padding:0;border:0;min-width:110px;text-decoration:underline;text-underline-offset:3px}
+.rateCell{display:grid;gap:4px}
+.rateCell meter{width:90px}
+.directoryRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:16px;padding:14px 0;border-bottom:var(--line)}
+.directoryRow a{padding:8px 0}
+.directoryRow button[aria-pressed=true]{background:var(--secondary)}
+#reports>.switches+.switches{margin-top:-12px;background:var(--background);border:var(--line)}
+#reports>.switches+.switches .choice[aria-current]{background:var(--secondary);box-shadow:none}
+#reports .reading .docButton,.inlineDetail .explain,.panel>h3+p,.panel>.pill+h3,.panel>h3+.explain{margin-top:12px}
+.panel>p+.explain{margin-top:16px}
+#actions{max-width:100%}
+#actions small:empty{display:none}
+#reports>.tools select{max-width:min(100%,290px)}
+#tabs .sub[aria-current]{color:var(--primary);background:var(--secondary)}
+@media(max-width:790px){
+ .directoryRow{grid-template-columns:1fr 1fr;gap:8px}
+ .directoryRow>div{grid-column:1/-1}
+ .directoryRow button{grid-column:1/-1}
+ .priorities .inlineDetail{padding-left:0}
+ .choice,button,select,input,#tabs a,#tabs #usmenu .sub,summary,.directoryRow a{min-height:44px}
+ .choice,summary{display:flex;align-items:center;justify-content:center}
+ summary{justify-content:flex-start}
+ #reports>.tools select{max-width:100%;flex:1 1 140px}
+ #notice{padding:22px 16px}
+ .scrollTable :is(td,th){padding:10px 8px;min-width:98px}
+ .crumb strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .crumb{min-width:0}
+ #stamp{flex:none}
+}
+@media print{
+ body{padding:0}
+ #rail,header,.switches,.side,footer,#actions,.tools,#toggle,.skip{display:none}
+ .wrap{width:100%}
+ #reports,.layout,.pair,.dashboard{display:block}
+ .reading,#detail,.scrollTable{max-height:none;overflow:visible}
+ .panel{box-shadow:none;border:0;padding:12px 0}
+ h2,h3{break-after:avoid}
+ tr,.explain{break-inside:avoid}
+}
+.photo .tools,.photo h3,.photo p,.photo .more{margin-top:12px}
+.photo input{max-width:100%;min-width:0}

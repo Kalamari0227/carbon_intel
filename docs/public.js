@@ -23,7 +23,7 @@ const credits={
   eurofer:'유럽철강협회 (EUROFER)',worldsteel:'Source: World Steel Association (worldsteel)',iea:'국제에너지기구 (IEA, Paris)'
 };
 const dates={shared:'공식 계정 공유일',board:'작성일',published:'발행일',dateline:'본문 날짜',modified:'사이트 수정일',rss:'RSS 게시일',catalog:'발간물 등록일',release:'발표일'};
-const newTabs=['sources','brief','analysis','company','us','search'];
+const newTabs=['events','evidence','directory','sectors','sources','brief','analysis','company','us','search'];
 const sections=['trade','industry','policies','agenda'];
 const isIndustry=d=>d.source==='iea'||d.source==='worldsteel';
 const typeName=d=>(isIndustry(d)?industryKinds:tradeKinds)[d.kind];
@@ -385,7 +385,11 @@ function setupFilters(params){
   }
 }
 const pages={
-  brief:['분석','철강·탄소 통상 브리핑','철강산업에 영향을 주는 쟁점과 주요국의 정책 일정을 확인하세요.'],
+  events:['분석','사건 분석','공식 문서별 절차를 추적하고 자동차 공공조달 사례와 구매 기준을 비교하세요.'],
+  evidence:['자료실','수집한 자료','수집 경로와 AI 분석에 사용된 근거를 원문에 연결합니다.'],
+  directory:['정보원 관리','정보원 및 구독','공식 정보원에서 발행 자료와 구독 방법을 확인하세요. 관심 표시는 이 브라우저에만 저장됩니다.'],
+  sectors:['자료실','수요산업·인증','자동차 등록, 풍력, 데이터센터와 철강 인증을 기관과 날짜별로 확인하세요.'],
+  brief:['분석','POSCO 일일 영향 분석','철강산업에 영향을 주는 쟁점과 주요국의 정책 일정을 확인하세요.'],
   analysis:['분석','영향 분석','주제별로 공개 지표와 위험·기회 가설, 대응 제안을 비교하세요.'],
   company:['분석','포스코 공시','사업보고서와 실적 발표, 지속가능경영보고서의 수치를 법인과 기간별로 확인하세요.'],
   us:['분석','미국 AD/CVD','한국산 철강의 반덤핑·상계관세 공고와 같은 사건의 진행 이력을 살펴보세요.'],
@@ -397,6 +401,7 @@ const pages={
   sources:['정보원 관리','출처와 검증 현황','자동 갱신 범위와 기관별 마지막 확인 시각을 살펴보세요.']
 };
 const icons={
+ layers:'m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5',
  find:'M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
  paper:'M5 20h14q2 0 2-2V4H7v14a2 2 0 0 1-4 0V8h4m4 0h6m-6 4h6m-6 4h4',
  chart:'M3 3v18h18M8 16v-6m5 6V5m5 11v-4',
@@ -412,7 +417,7 @@ const icons={
  code:'M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18'
 };
 const wide=matchMedia('(min-width:1240px)');
-const usViews={weekly:'주간 영향 브리핑',cases:'사건·공고 검색',alerts:'조기경보',audit:'대조 현황'};
+const usViews=Object.assign({},...usSections.map(group=>group[1]));
 function toggleSub(open){by('usmenu').hidden=!open;by('expand').setAttribute('aria-expanded',open);}
 function navigation(){
   for(const node of document.querySelectorAll('[data-icon]')){
@@ -445,17 +450,23 @@ function navigation(){
     const links=[...bar.children],i=links.indexOf(e.target);
     const n=e.key==='Home'?0:e.key==='End'?links.length-1:(i+(e.key==='ArrowLeft'?-1:1)+links.length)%links.length;
     links[n].focus();links[n].click();
-    if(bar.classList.contains('switches'))requestAnimationFrame(()=>by('reports').querySelector('.switches [aria-current]')?.focus({preventScroll:true}));
+    if(bar.classList.contains('switches')){const label=bar.getAttribute('aria-label');requestAnimationFrame(()=>[...by('reports').querySelectorAll('.switches')].find(x=>x.getAttribute('aria-label')===label)?.querySelector('[aria-current]')?.focus({preventScroll:true}));}
   });
 }
 function heading(id){
   const [section,title,desc]=pages[mode];
-  by('section').textContent=section;by('current').textContent=mode==='brief'?'브리핑':title;
+  by('section').textContent=section;by('current').textContent=mode==='brief'?'POSCO 일일 분석':title;
   by('intro').textContent=desc;by('title').textContent=title;by('actions').replaceChildren();
   document.title=title+' · Carbon Intelligence';
   by('notice').close();
   for(const a of by('tabs').querySelectorAll('a'))a.removeAttribute('aria-current');
-  by('tab-'+mode).setAttribute('aria-current','page');
+  const weekly=mode==='brief'&&['weekly','kotra'].includes(id);
+  by('tab-'+(weekly?'weekly':mode)).setAttribute('aria-current','page');
+  if(weekly){
+    by('title').textContent=by('current').textContent='EU 영향 브리핑';
+    by('intro').textContent='EU 공식 자료의 주간 변화와 KOTRA 발간호별 비교를 확인합니다.';
+    document.title='EU 영향 브리핑 · Carbon Intelligence';
+  }
   if(mode==='us'){
     toggleSub(true);
     const active=Object.hasOwn(usViews,id)?id:id?'cases':'weekly';
@@ -465,8 +476,10 @@ function heading(id){
   if(ref)feedStamp();
 }
 function activate(){
+  stopImages();stopImages=()=>{};
   const [path,query]=location.hash.slice(1).split('?');
-  const [requested,id]=path.split('/');
+  const [requested,...parts]=path.split('/');
+  const id=parts.join('/');
   const params=new URLSearchParams(query);
   mode=sections.includes(requested)||newTabs.includes(requested)?requested:'brief';
   const extra=newTabs.includes(mode);
