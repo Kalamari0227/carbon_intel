@@ -361,7 +361,7 @@ function activate(){
   else window.scrollTo(0,0);
 }
 async function init(){
-  const res=await fetch('./snapshot.json?v=20261217-2',{cache:'no-cache'});
+  const res=await fetch('./snapshot.json?v=20261227',{cache:'no-cache'});
   if(!res.ok)throw Error();
   content=await res.json();
   for(const d of content.trade)d.id=[d.source,d.day,d.kind].join('-');
