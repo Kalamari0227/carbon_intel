@@ -8,9 +8,71 @@ const readJson=async url=>{
   if(!res.ok)throw Error('자료 응답 오류');
   return res.json();
 };
+let base, busy=false, failed=false;
+const drafts=new Map();
+function displayMetric(key,m,data){
+  const old=data.metrics[key];
+  const source=data.sources[old.doc];
+  old.checked=m.checked;
+  old.method=m.method;
+  if(['period','number','previous','before'].every(k=>old[k]===m[k])&&!m.url)return;
+  const value=Number(m.number).toLocaleString('ko-KR',{maximumFractionDigits:6})+' '+old.unit;
+  const doc='update-'+key;
+  const names={opendart:'DART 정기공시',edgar:'SEC 기업공시','holdings-ir':'포스코홀딩스 IR','audit-pdf':'포스코 별도 재무제표',facilities:'포스코그룹 뉴스룸'};
+  data.sources[doc]={url:m.url||source.url,date:m.published||m.period,title:names[m.method]||source.title.replace(/20\d\d/,m.period.slice(0,4))};
+  Object.assign(old,m,{doc,value,change:m.previous===null?'비교 기간 수치 없음':'비교 수치가 있는 두 기간의 집계 범위를 확인하세요.',
+    locator:old.scope+' · '+m.period+' · '+old.label,note:'단위는 '+old.unit+'입니다. 연결 범위와 단일 분기·누적 실적을 구분해 확인하세요.'});
+}
+function buildEdition(next){
+  const c=next.catalog;
+  if(next.format!==1||!next.days?.length||!next.weeks?.length||!next.notices?.length||!Number.isFinite(Date.parse(next.generated))||
+    !Array.isArray(c?.records)||Object.keys(c.metrics).length!==Object.keys(base.ref.metrics).length)throw Error();
+  const data=structuredClone(base.ref),site=structuredClone(base.content);
+  for(const [key,m] of entries(c.metrics)){
+    if(m.url&&!/^https:\/\/(?:dart\.fss\.or\.kr|www\.sec\.gov|www\.posco-inc\.com|www\.posco\.co\.kr|newsroom\.posco\.com)\//.test(m.url))throw Error();
+    displayMetric(key,m,data);
+  }
+  const hosts={kba:'kba-europe.com',eurofer:'www.eurofer.eu',worldsteel:'worldsteel.org',iea:'www.iea.org'};
+  const existing=new Map([...site.trade,...site.industry].map(d=>[d.url,d]));
+  for(const r of c.records){
+    const url=new URL(r.url);
+    if(!Object.hasOwn(hosts,r.source)||url.origin!=='https://'+hosts[r.source]||r.url!==url.origin+url.pathname+url.search)throw Error();
+    const old=existing.get(r.url);
+    if(old){
+      old.checked=r.checked;
+      if(r.basis==='shared')old.shared=r.day;
+      else if(old.basis===r.basis)old.day=r.day;
+      continue;
+    }
+    const category=isIndustry(r)?'industry':'trade';
+    const terms=r.topics?r.topics.map(t=>site.topics[t]):[...r.policies.map(k=>site.policies.find(p=>p.id===k)?.title),...r.subjects];
+    const title=[...new Set(terms.filter(Boolean))].slice(0,2).join(' · ')||agencies[r.source];
+    const id=r.source+'-'+(url.searchParams.get('uid')||url.pathname.replace(/^\/|\/$/g,'').replaceAll('/','_'));
+    site[category].push({...r,id,title:title+' · '+(site.channels[r.channel]||typeName(r))+' ('+r.day+')',automatic:true});
+  }
+  for(const category of ['industry','trade'])site[category].sort((a,b)=>b.day.localeCompare(a.day));
+  for(const p of site.policies){
+    for(const d of p.docs){
+      const state=c.policies[d.id];
+      if(!state)throw Error();
+      Object.assign(d,state);
+      if(d.id===p.focus)p.status=d.status;
+      if(!/^\d+$/.test(d.id)||state.delayed)continue;
+      const prior=p.events.filter(e=>e.kind==='feedback'&&e.url===d.url);
+      p.events=p.events.filter(e=>!prior.includes(e));
+      for(const dl of state.deadlines){
+        if(Date.parse(dl.at)!==Date.parse(dl.korea))throw Error();
+        const event=prior.find(e=>Date.parse(e.at)===Date.parse(dl.at))||{kind:'feedback',title:'의견 마감',label:d.label,url:d.url};
+        p.events.push({...event,day:dl.at.slice(0,10),...dl});
+      }
+    }
+  }
+  content=site;ref=data;edition=next;
+}
 async function loadPublic(){
   try{
-    [ref,edition]=await Promise.all([readJson('./insights.json'),readJson('./updates.json')]);
+    const [data,saved]=await Promise.all([readJson('./insights.json'),readJson('./updates.json?v=5')]);
+    base={ref:data,content};buildEdition(saved);
     counts();
     if(location.origin!=='https://kalamari0227.github.io')return;
     refreshPublic();
@@ -19,28 +81,56 @@ async function loadPublic(){
   }catch{ref=null;}
 }
 function counts(){
-  for(const [key,count] of entries({analysis:Object.keys(ref.topics).length,company:Object.keys(ref.metrics).length,us:edition.notices.length}))
-    by('tab-'+key).querySelector('span').textContent=count;
+  const sizes={analysis:Object.keys(ref.topics).length,company:Object.keys(ref.metrics).length,us:edition.notices.length,
+    trade:content.trade.length,industry:content.industry.length,policies:content.policies.length,agenda:allEvents().filter(e=>offset(e)<=90).length};
+  for(const [key,count] of entries(sizes))by('tab-'+key).querySelector('span').textContent=count;
 }
 async function refreshPublic(){
+  if(busy)return;
+  busy=true;
   try{
     const next=await readJson(feedUrl);
-    if(next.format!==1||!next.days?.length||!next.weeks?.length||!next.notices?.length||Date.parse(next.generated)<Date.parse(edition.generated))throw Error();
-    const changed=['days','weeks','notices','issues','checks','agenda'].some(k=>JSON.stringify(next[k])!==JSON.stringify(edition[k]));
-    edition=next;online=true;counts();
-    if(changed&&mode==='brief'&&!location.hash.includes('?')&&window.scrollY<20){
-      activate();
-    }else if(changed&&newTabs.includes(mode)&&!by('refreshNotice')){
-      const b=makeButton('새 자료 보기',()=>activate(),'more');
-      b.id='refreshNotice';by('reports').prepend(b);
+    if(Date.parse(next.generated)<Date.parse(edition.generated))throw Error();
+    const changed=['days','weeks','notices','issues','checks','agenda','catalog'].some(k=>JSON.stringify(next[k])!==JSON.stringify(edition[k]));
+    buildEdition(next);online=true;failed=false;counts();
+    if(changed&&mode){
+      if(window.scrollY<24&&!document.activeElement.matches('input,select,button')&&!document.querySelector('dialog[open]'))activate();
+      else if(!by('refreshNotice')){
+        const b=makeButton('새 자료 보기',()=>activate(),'more');b.id='refreshNotice';by('actions').append(b);
+      }
     }
-  }catch{online=false;}
-  if(newTabs.includes(mode))feedStamp();
+  }catch{failed=true;}finally{busy=false;feedStamp();}
 }
 function feedStamp(){
   const old=Date.now()-Date.parse(edition.generated)>7200000;
-  by('stamp').textContent=mode==='company'?'공시 지표 검토 기준 2026-12-27':
-    (old?'갱신 지연 · 마지막 공개본 ':online?'자동 갱신 · ':'저장된 공개본 ')+kst(edition.generated);
+  const state=failed?'조회 실패 · 마지막 공개본':old?'갱신 지연':online?'자동 갱신':'저장된 공개본';
+  by('stamp').replaceChildren(el('span',state),el('time',kst(edition.generated)));
+  by('stamp').classList.toggle('late',old||failed);
+  if(by('refreshState'))by('refreshState').textContent=state+' · '+kst(edition.generated);
+}
+function sourcePage(root){
+  const c=edition.catalog;
+  const intro=container('panel',el('h2','공개 자료 검증'),el('p','','note'),el('p','매시 42분에 수집된 자료에서 허용된 출처·항목·형식만 선별합니다. 검증에 실패하면 직전 공개본을 유지합니다. 원문 조회 시각은 기관마다 다릅니다.'));
+  intro.querySelector('.note').id='refreshState';root.append(intro);
+  const list=container('panel ledger');
+  function line(title,badge,body,target){
+    const a=internal('',target,'sourceRow');a.append(el('strong',title),pill(badge),note(body));list.append(a);
+  }
+  const tables=Object.values(c.metrics).filter(m=>m.method==='table').length;
+  const filings=Object.values(c.metrics).filter(m=>m.url).length;
+  line('포스코 공개 지표','검증 통과 '+Object.keys(c.metrics).length+'개','공식 표 '+tables+'개 · 새 공시 대조 '+filings+'개 · 기존 원문 대조 '+(Object.keys(c.metrics).length-tables-filings)+'개. 공식 표 최근 조회 '+kst(Object.values(c.tables).sort().at(-1)),'company');
+  const eu=Object.values(c.policies);
+  line('EU 정책 근거',eu.some(d=>d.delayed)?eu.filter(d=>d.delayed).length+'개 조회 지연':eu.length+'개 확인 완료','문서 상태와 의견 마감은 자동 갱신합니다. 조문별 일정과 입법 이력은 '+content.asof.slice(0,10)+' 검토본 기준입니다.','policies');
+  for(const [k,title,path] of [['eu','EU 주간 기록','brief/weekly'],['koebag','KOTRA 협회 배포본','brief/kotra'],['us','미국 연방관보','us']]){
+    const check=edition.checks[k];line(title,check.delayed?'조회 지연':check.at?'확인 완료':'미대조','최근 확인 '+kst(check.at),path);
+  }
+  for(const [key,label] of entries(agencies)){
+    const section=['iea','worldsteel'].includes(key)?'industry':'trade';
+    const items=content[section].filter(d=>d.source===key),fresh=items.filter(d=>d.checked);
+    line(label,items.length+'건',fresh.length?'자동 대조 '+fresh.length+'건 · 최근 확인 '+kst(fresh.map(d=>d.checked).sort().at(-1)):'선별 목록 · '+content.asof.slice(0,10)+' 기준. '+(key==='kotra'?'협회 배포 호는 별도로 갱신합니다.':'상세 자료는 협회 홈페이지에서 확인하세요.'),section+'?source='+key);
+  }
+  root.append(list,note('검증 통과는 공개 범위와 데이터 형식에 대한 검사 결과입니다. 인용할 때는 원문과 정정 여부를 확인하세요.'));
+  feedStamp();
 }
 const container=(cls='',...nodes)=>{const box=el('div','',cls);box.append(...nodes);return box;};
 const note=t=>el('p',t,'note');
@@ -83,18 +173,19 @@ function lastCheck(key){
 }
 function renderPublic(tab,id,params){
   const root=by('reports');root.replaceChildren();
-  if(!ref){root.append(note('분석 자료를 열 수 없습니다. 기존 자료실은 위 메뉴에서 이용할 수 있습니다.'));return;}
+  if(!ref)return;
   feedStamp();
   if(tab==='brief')briefPage(root,id,params);
   if(tab==='analysis')analysisPage(root,id,params);
   if(tab==='company')companyPage(root,id);
   if(tab==='us')usPage(root,id);
   if(tab==='search')searchPage(root);
+  if(tab==='sources')sourcePage(root);
 }
 function briefPage(root,id,params){
   const views={daily:'일일 브리핑',weekly:'EU 주간 비교',kotra:'KOTRA 호별 비교',peers:'글로벌 철강사 비교'};
   const view=Object.hasOwn(views,id)?id:'daily';
-  const bar=container('switches');
+  const bar=container('switches');bar.setAttribute('aria-label','브리핑 유형');
   for(const [k,v] of entries(views)){
     const a=internal(v,'brief/'+k,'choice');if(k===view)a.setAttribute('aria-current','page');bar.append(a);
   }
@@ -106,19 +197,29 @@ function briefPage(root,id,params){
   const prior=edition.days[edition.days.indexOf(d)+1];
   const day=picker('브리핑 기준일',edition.days.map(e=>[e.day,e.day]),d.day,v=>location.hash='brief/daily?day='+v);
   const report=[d.day+' 철강·탄소 통상 브리핑','공개 자료 기반의 검토 가설입니다. 회사의 공식 입장이 아닙니다.'];
-  const top=container('reporttop',container('',el('p','POSCO  /  공개 자료 분석','kicker'),el('h2','우선 검토할 세 가지 쟁점')),
-    container('tools',day,makeButton('요약 저장 ↓',()=>download('Carbon-'+d.day,report))));
-  const cards=container('picks');
+  by('actions').append(day,makeButton('요약 저장 ↓',()=>download('Carbon-'+d.day,report),'primary'));
+  const cards=container('panel priorities',container('row',el('h2','우선 검토할 세 가지 쟁점'),navLink('전체 분석 →','analysis')));
   d.picks.forEach((key,n)=>{
     const t=ref.topics[key],s=d.choices[key],a=internal('','analysis/'+key+'?day='+d.day,'priority');
     const fresh=prior&&!prior.picks.includes(key);
-    a.append(container('row',el('span','0'+(n+1),'rank'),pill(fresh?'직전 판 대비 신규':t.sector,fresh?'warm':'teal')),
-      el('h3',t.title),el('p',t.channel),el('strong',s?'AI 검토 가설 · '+s+' →':'관련 근거 확인 →'));
+    a.append(el('span','0'+(n+1),'rank'),container('issue',container('tagline',el('h3',t.title),pill(fresh?'신규':t.sector)),
+      el('p',t.channel),el('small',s?'AI 검토 가설 · '+s:'관련 근거 확인')),el('span','›','arrow'));
     cards.append(a);
     report.push('',(n+1)+'. '+t.title,t.channel,'위험 가설 · '+t.risk,'기회 가설 · '+t.opportunity,
       '검토 제안 · '+t.action,...t.metrics.map(k=>{const m=ref.metrics[k];return m.label+' '+m.value+' · '+m.period+' · '+ref.sources[m.doc].url;}));
   });
-  root.append(top,cards,note('분석 기준일 '+d.day+' · AI가 선택한 가설과 공개 지표를 함께 봅니다. 우선순위는 실제 손실이나 수주 가능성을 뜻하지 않습니다.'));
+  const calendar=container('panel upcoming',container('row',el('h3','다가오는 일정'),navLink('전체 일정 →','agenda')));
+  const upcoming=allEvents().slice(0,5);
+  for(const e of upcoming){
+    const a=internal('','policies/'+e.policy.id,'deadline');
+    const distance=offset(e);
+    a.append(container('calDate',el('strong',instant(e).slice(5).replace('-','.')),el('small',distance?'D−'+distance:'오늘')),
+      container('',el('small',e.policy.title+' · '+(labels[e.kind]||'확인')),el('strong',e.kind==='feedback'?e.label:e.title)));
+    calendar.append(a);
+  }
+  if(!upcoming.length)calendar.append(note('다가오는 일정이 없습니다.'));
+  root.append(container('dashboard',cards,calendar),note('분석 기준 '+d.day+' · AI가 선택한 검토 가설입니다. 일정과 공개 지표는 최신 공개본 기준입니다.'));
+
   const left=container('panel',container('row',el('h3','EU 이번 주 기록'),navLink('주간 비교 →','brief/weekly')));
   const w=edition.weeks[0];left.append(note(w.start+' ~ '+w.end+' · 브뤼셀 기준'));
   for(const t of w.topics.slice(0,4))left.append(internal(eventName(t.items[0])+'  ('+t.items[0].day+')','brief/weekly?week='+w.start));
@@ -126,16 +227,6 @@ function briefPage(root,id,params){
   const right=container('panel',container('row',el('h3','미국 통상 공고'),navLink('전체 보기 →','us')),lastCheck('us'));
   for(const n of edition.notices.slice(0,3))right.append(internal(n.day+' · '+ref.products[n.product]+' '+n.kind+' '+n.stage,'us/'+n.code+'-'+n.product));
   root.append(container('pair',left,right));
-  const next=allEvents().slice(0,4);
-  const deadlines=edition.agenda.filter(e=>Date.parse(e.at)>=Date.now());
-  if(deadlines.length){
-    const calls=container('panel',el('h3','EU 주간 조회에서 확인한 의견 마감'),lastCheck('eu'));
-    for(const e of deadlines)calls.append(officialRow(e));
-    root.append(calls);
-  }
-  const calendar=container('panel',container('row',el('h3','다가오는 일정'),navLink('일정 전체 →','agenda')),note('정책 목록 게시 기준 '+content.asof.slice(0,10)));
-  for(const e of next)calendar.append(eventRow(e,e.policy));
-  root.append(calendar);
 }
 function officialRow(e){
   let label=e.day+' · '+eventName(e)+' · '+e.code;
@@ -186,10 +277,13 @@ function explorer(root,{title,rows,id,placeholder,choices,detail,extra,route}){
   const pane=container('panel side',container('tools',input,select),container('row summary',count,clear),list);
   root.append(container('reporttop',el('h2',title),extra||note('')),container('layout',pane,box));
   let active=id,filtered=[];
+  const memory=drafts.get(mode);
+  if(memory&&(!id||id===memory.id)){input.value=memory.q;choose(select,memory.filter);active=memory.id;}
+  count.setAttribute('role','status');
   function show(row,click=false){
     box.replaceChildren();box.scrollTop=0;
     if(!row){box.append(note('검색 조건에 맞는 결과가 없습니다.'));return;}
-    active=row.key;
+    active=row.key;drafts.set(mode,{q:input.value,filter:select.value,id:active});
     for(const b of list.children)b.setAttribute('aria-pressed',b.dataset.id===active);
     detail(box,row);
     if(click){
@@ -198,6 +292,7 @@ function explorer(root,{title,rows,id,placeholder,choices,detail,extra,route}){
     }
   }
   function filter(){
+    drafts.set(mode,{q:input.value,filter:select.value,id:active});
     filtered=rows.filter(r=>(!select.value||r.group===select.value)&&matches(input.value,r.title,r.label,r.sub,r.text));
     clear.hidden=!(input.value||select.value);
     count.textContent=filtered.length+'건 / 전체 '+rows.length+'건';
@@ -259,26 +354,69 @@ function companyPage(root,id){
           box.append(container('comparison',el('span',period),bar,el('strong',val.toLocaleString('ko-KR',{maximumFractionDigits:5})+' '+m.unit)));
         }
       }
-      box.append(para('해석할 때 유의할 점',m.note),para('원문 위치',m.locator),note(source.date),link(source.title,source.url,'sourceLine'));
+      box.append(note((m.method==='review'?'기존 원문 대조':m.method==='table'?'공식 표 자동 추출':'공시 원문 대조')+' · 자료 기준 '+m.checked),para('해석할 때 유의할 점',m.note),para('원문 위치',m.locator),note(source.date),link(source.title,source.url,'sourceLine'));
       const themes=entries(ref.topics).filter(([,t])=>t.metrics.includes(r.key));
       if(themes.length){const g=group(box,'이 지표와 연결된 가설');for(const [k,t] of themes)g.append(internal(t.title,'analysis/'+k));}
     }});
 }
+function noticeDialog(r){
+  const d=by('notice'),box=d.querySelector('article'),n=r.n;
+  box.replaceChildren(pill(n.kind),el('h2',r.title),note(n.day+' · 미국 연방관보 '+n.code));
+  facts(box,[['절차',n.stage],['사건번호',r.sub],['검증',n.checked?'사건번호 대조 완료':'미대조'],['심사기간','관보 원문에서 확인']]);
+  box.append(para('공고에서 확인할 내용','대상 품목과 기업, 심사기간, 예비·최종 여부를 원문에서 확인하세요. 적용 세율은 생산자와 수출자 조합에 따라 다를 수 있습니다.'),link('관보 원문',usUrl(n),'primary'),internal('같은 사건의 공고 보기','us/'+r.key));
+  box.querySelector('.related').onclick=()=>d.close();
+  d.showModal();
+}
+function usOverview(root,view,rows){
+  const notices=(items,heading,description)=>{
+    const box=container('panel signals',el('h3',heading),note(description));
+    for(const r of items){
+      const b=makeButton('',()=>noticeDialog(r),'noticeRow');
+      b.append(el('time',r.badge),pill(r.label),container('',el('strong',r.title),note(r.sub)),el('span','상세 ›'));box.append(b);
+    }
+    if(!items.length)box.append(note('해당 기간에 확인된 공고가 없습니다.'));
+    root.append(box);
+  };
+  const checked=rows.filter(r=>r.n.checked),pending=rows.filter(r=>!r.n.checked);
+  const signals=checked.filter(r=>/조사|개시|신청|예비|예고/.test(r.n.stage));
+  if(view==='alerts'){
+    notices(signals,'조사·재심 조기경보','사건번호를 대조한 조사, 개시, 신청, 예고와 예비 결과입니다. 공고를 열어 기한을 확인하세요.');return;
+  }
+  if(view==='audit'){
+    notices(pending,'미대조 공고','전체 '+rows.length+'건 중 '+checked.length+'건은 사건번호 대조를 마쳤습니다. 아래 공고는 원문 대조가 더 필요합니다.');return;
+  }
+  const days=Array.from({length:12},(_,i)=>{
+    const end=Date.parse(edition.checks.us.at||edition.generated)-7*i*86400000;
+    return [new Date(end-6*86400000).toISOString().slice(0,10),new Date(end).toISOString().slice(0,10)];
+  });
+  const [start,end]=days.find(([s])=>s===new URLSearchParams(location.hash.split('?')[1]).get('week'))||days[0];
+  const week=rows.filter(r=>r.badge>=start&&r.badge<=end);
+  const select=picker('미국 주간 범위',days.map(([s,e])=>[s,s+' ~ '+e]),start,v=>location.hash='us/weekly?week='+v);
+  root.append(container('reporttop',container('',el('h2','주간 영향 브리핑'),lastCheck('us')),select));
+  const count=new Set(week.map(r=>r.n.code)).size;
+  const panel=container('panel',el('h3','미국 반덤핑·상계관세'),para('공고 사실',start+'부터 '+end+'까지 추적 범위에서 공고 '+count+'건, 품목별 기록 '+week.length+'건을 확인했습니다.'),
+    para('영향 가설',week.length?'심사 대상 품목과 선적 조건이 겹치면 통관 비용이나 납품 일정이 달라질 수 있습니다.':'새 공고가 없어도 진행 중인 재심의 제출 기한과 기존 조치는 남아 있을 수 있습니다.'),
+    para('검토 제안','관보에서 사건번호와 심사기간을 먼저 대조하고 예비 결과와 최종 판정을 구분하세요.'),navLink('사건번호로 검색 →','us/cases'));
+  root.append(panel);
+  notices(week,'선택한 주의 공고','품목별로 구분한 기록입니다.');
+  notices(signals.slice(0,5),'최근 조기경보','주간 범위와 별도로 최근 대조가 끝난 공고를 표시합니다.');
+}
 function usPage(root,id){
   const rows=edition.notices.map(n=>({key:n.code+'-'+n.product,title:ref.products[n.product]+' · '+n.stage,label:n.kind,badge:n.day,sub:n.cases.join(' · ')||n.code,group:ref.products[n.product],text:n.code,n}));
   const selected=rows.find(r=>r.key===id||r.n.code===id);
-  const recent=edition.notices.filter(r=>/조사|개시|신청|예비|예고/.test(r.stage)&&r.checked).slice(0,3);
-  if(recent.length){
-    const box=container('panel signals',el('h3','먼저 확인할 공고'),note('사건번호가 대조된 조사·재심 개시, 신청 안내, 예고 및 예비 결과 중 최근 항목입니다. 적용 범위와 기한은 관보에서 확인하세요.'));
-    for(const n of recent)box.append(internal(n.day+' · '+ref.products[n.product]+' · '+n.kind+' '+n.stage+' · '+n.cases.join(', '),'us/'+n.code+'-'+n.product));
-    root.append(box);
+  const view=selected?'cases':Object.hasOwn(usViews,id)?id:'weekly';
+  const tabs=container('switches');
+  for(const [key,name] of entries(usViews)){
+    const a=internal(name,'us/'+key,'choice');if(key===view)a.setAttribute('aria-current','page');tabs.append(a);
   }
+  root.append(tabs);
+  if(view!=='cases')return usOverview(root,view,rows);
   explorer(root,{title:'미국 반덤핑·상계관세',rows,id:selected?.key,placeholder:'사건번호·품목·AD·CVD 검색',choices:groups(rows,'전 품목'),extra:container('',note('공고 '+new Set(edition.notices.map(n=>n.code)).size+'건 · 품목별로 구분'),lastCheck('us')),route:r=>'us/'+r.key,
     detail(box,r){
       const n=r.n;
       box.append(pill(n.kind,'blue'),el('h2',r.title),note(n.day+' · 연방관보 '+n.code));
       facts(box,[['사건번호',n.cases.join(', ')||'원문 확인 필요'],['대조 상태',n.checked?'사건번호 대조 완료':'원문 추가 확인 필요'],['공고 유형',n.stage]]);
-      box.append(link('미국 연방관보 원문',usUrl(n),'primary'));
+      box.append(makeButton('공고 상세 보기',()=>noticeDialog(r),'primary'),link('미국 연방관보 원문',usUrl(n),'more'));
       const warning=/예비|개시|신청|조사|예고/.test(n.stage)?'조사·재심 단계와 최종 판정을 구분하세요. 신청 기한과 조사 대상 기간을 먼저 확인합니다.':'공고의 적용일과 대상 기간, 수출자·생산자 조합, 정정 및 후속 판결을 확인하세요.';
       box.append(para('조기경보 · 확인할 사항',warning),note('공고 분류만으로 특정 회사의 관세율을 판단할 수 없습니다.'),internal('철강 무역구제 영향 분석','analysis/remedies'));
       const other=rows.filter(v=>v.n.code!==n.code&&v.n.cases.some(c=>n.cases.includes(c))).slice(0,6);
@@ -298,13 +436,15 @@ function searchPage(root){
   for(const n of edition.notices)add('미국 AD/CVD',n.day+' · '+ref.products[n.product]+' · '+n.kind+' '+n.stage,'us/'+n.code+'-'+n.product,n.code+' '+n.cases.join(' '));
   const panel=container('panel'),list=container('searchResults'),count=note(''),input=searchBox('주제, 기업, 사건번호, 문서 번호 검색',renderResults),select=picker('검색 범위',groups(links,'전체 자료'),'',renderResults);
   function renderResults(){
+    drafts.set('search',{q:input.value,filter:select.value});
     list.replaceChildren();
     const results=links.filter(r=>(!select.value||r.group===select.value)&&matches(input.value,r.group,r.title,r.terms));
     count.textContent=results.length+'건';
     for(const r of results){const a=internal('' ,r.key);a.append(pill(r.group,'teal'),el('span',r.title));list.append(a);}
     if(!results.length)list.append(note('검색어를 줄이거나 검색 범위를 바꿔보세요.'));
   }
-  count.setAttribute('role','status');panel.append(el('h2','통합검색'),container('tools',input,select),count,list);root.append(panel);renderResults();input.focus({preventScroll:true});
+  const draft=drafts.get('search');if(draft){input.value=draft.q;choose(select,draft.filter);}
+  count.setAttribute('role','status');panel.append(container('tools',input,select),count,list);root.append(panel);renderResults();input.focus({preventScroll:true});
 }
 
 function peers(){
