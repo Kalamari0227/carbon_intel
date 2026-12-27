@@ -26,6 +26,14 @@ function displayMetric(key,m,data){
 function buildEdition(next){
   const c=next.catalog;
   if(!Array.isArray(next.days)||!next.days.every(d=>d.support&&Object.values(d.support).every(v=>Array.isArray(v.rows)&&v.rows.every(validCitation))))throw Error();
+  if(!next.days[0].stats||!next.days[0].screen?.rows.every(r=>validCitation({...r,role:'other',changed:false})))throw Error();
+  if(!c?.issuer?.listings.every(r=>{
+    const u=new URL(r.url);
+    if(u.protocol!=='https:'||r.url!==u.origin+u.pathname+u.search)return false;
+    if(r.channel==='reports')return u.host==='dart.fss.or.kr'&&u.pathname==='/dsaf001/main.do'&&/^\?rcpNo=20\d{12}$/.test(u.search);
+    if(r.channel==='audit')return u.host==='www.posco.co.kr'&&!u.search&&/^\/docs\/kor7\/jsp\/resources\/file\/ir\/POSCO_(separate|consolidated)_(FY|HY)\d\d(_[123]Q)?\.(pdf|PDF)$/.test(u.pathname);
+    return r.channel==='earnings'&&u.host==='newsroom.posco.com'&&!u.search&&/^\/kr\/포스코[가-힣a-zA-Z0-9_·-]{3,150}\/$/.test(decodeURIComponent(u.pathname));
+  }))throw Error();
   if(next.format!==1||!next.days?.length||!next.weeks?.length||!next.notices?.length||!Number.isFinite(Date.parse(next.generated))||
     !Array.isArray(c?.records)||Object.keys(c.metrics).length!==Object.keys(base.ref.metrics).length)throw Error();
   const data=structuredClone(base.ref),site=structuredClone(base.content);
@@ -72,9 +80,9 @@ function buildEdition(next){
 }
 async function loadPublic(){
   try{
-    const [data,saved]=await Promise.all([readJson('./insights.json'),readJson('./updates.json?v=8')]);
+    const [data,saved]=await Promise.all([readJson('./insights.json'),readJson('./updates.json?v=9')]);
     base={ref:data,content};buildEdition(saved);
-    [research,remedies]=await Promise.all(['research','remedies'].map(name=>readJson('./'+name+'.json?v=8').catch(()=>null)));
+    [research,remedies]=await Promise.all(['research','remedies'].map(name=>readJson('./'+name+'.json?v=9').catch(()=>null)));
     await indexEvidence();
     counts();
     if(location.origin!=='https://kalamari0227.github.io')return;
@@ -188,13 +196,14 @@ function renderPublic(tab,id,params){
   feedStamp();
   if(!research&&['events','evidence','directory','sectors'].includes(tab))return loadError(root);
   if(['brief','analysis','company','evidence'].includes(tab)&&!['weekly','kotra','peers'].includes(id))dailyNav(root,tab,params);
+  if(tab==='library')libraryPage(root,id,params);
   if(tab==='sectors')sectorPage(root,id,params);
   if(tab==='directory')directoryPage(root);
   if(tab==='events')eventsPage(root,id,params);
   if(tab==='evidence')evidencePage(root,params);
   if(tab==='brief')briefPage(root,id,params);
   if(tab==='analysis')analysisPage(root,id,params);
-  if(tab==='company')companyPage(root,id);
+  if(tab==='company')companyPage(root,id,params);
   if(tab==='us')usPage(root,id,params);
   if(tab==='search')searchPage(root);
   if(tab==='sources')sourcePage(root);
@@ -215,7 +224,7 @@ function briefPage(root,id,params){
   const day=picker('브리핑 기준일',edition.days.map(e=>[e.day,e.day]),d.day,v=>location.hash='brief/daily?day='+v);
   const report=[d.day+' 철강·탄소 통상 브리핑','공개 자료 기반의 검토 가설입니다. 회사의 공식 입장이 아닙니다.'];
   by('actions').append(day,makeButton('요약 저장 ↓',()=>download('Carbon-'+d.day,report),'primary'));
-  fullReport(d);
+  dailyStatus(root,d);
   const cards=container('panel priorities',container('row',el('h2','우선 검토할 세 가지 쟁점'),navLink('전체 분석 →','analysis?day='+d.day)));
   d.picks.forEach((key,n)=>{
     const t=ref.topics[key],s=d.choices[key],a=internal('','analysis/'+key+'?day='+d.day,'priority');
@@ -227,8 +236,8 @@ function briefPage(root,id,params){
       '검토 제안 · '+t.action,...t.metrics.map(k=>{const m=ref.metrics[k];return m.label+' '+m.value+' · '+m.period+' · '+ref.sources[m.doc].url;}));
   });
   cards.append(navLink('글로벌 철강사 비교 →','brief/peers'));
-  const calendar=container('panel upcoming',container('row',el('h3','다가오는 일정'),navLink('전체 일정 →','agenda')));
-  const upcoming=allEvents().slice(0,5);
+  const calendar=container('panel upcoming',container('row',el('h3','30일 내 공식 일정'),navLink('전체 일정 →','agenda')));
+  const upcoming=allEvents().filter(e=>offset(e)<=30);
   for(const e of upcoming){
     const a=internal('','policies/'+e.policy.id,'deadline');
     const distance=offset(e);
@@ -286,9 +295,10 @@ function kotra(root){
   edition.issues.forEach((r,i)=>{
     const prev=edition.issues[i+1],compare=prev&&prev.issue.slice(0,2)===r.issue.slice(0,2)&&Number(prev.issue.slice(3))+1===Number(r.issue.slice(3));
     const box=container('panel',container('row',el('h3',r.issue+'호 · '+r.month),link('협회 게시물','https://www.koebag.org/?kboard_content_redirect='+Number(r.bulletin))));
+    if(r.articles)box.append(note('분류한 기사 묶음 '+r.articles+'개 · 쪽수는 협회 배포본 기준'));
     if(!r.topics.length)box.append(note('공개 분류에 맞는 주제가 없습니다.'));
     for(const k of r.topics){
-      const key=mapTopic(k),title=euName(k)+(compare?(prev.topics.includes(k)?' · 연속 주제':' · 직전 호 대비 신규'):'');
+      const key=mapTopic(k),title=euName(k)+(r.pages?.[k]?.length?' · '+r.pages[k].join(', ')+'쪽':'')+(compare?(prev.topics.includes(k)?' · 연속 주제':' · 직전 호 대비 신규'):'');
       box.append(ref.topics[key]?internal(title,'analysis/'+key):el('p',title));
     }
     if(compare){const missing=prev.topics.filter(k=>!r.topics.includes(k));if(missing.length)box.append(note('직전 호에서만 확인 · '+missing.map(euName).join(', ')));}
@@ -340,14 +350,14 @@ function analysisPage(root,id,params){
   const order=[...new Set([...day.picks,...Object.keys(ref.topics)])];
   const rows=order.filter(k=>topicMatch(day,k,params.get('state'))).map(key=>{
     const t=ref.topics[key],s=day.choices[key];
-    return {key,title:t.title,group:t.sector,label:t.sector,sub:s?'AI 선택 · '+s:'검토 가설 2개',badge:day.picks.includes(key)?'우선 검토':'',text:[t.question,t.risk,t.action,t.opportunity,key,...Object.keys(t.options)].join(' ')};
+    return {key,title:t.title,group:t.sector,label:t.sector,sub:s?'AI 선택 · '+s:'검토 가설 2개',badge:day.picks.includes(key)?'우선 검토':'',text:[t.question,t.risk,t.action,t.opportunity,key,...Object.keys(t.options),research?.roles[key]?.join(' '),...day.support[key].rows.map(e=>publicNames()[e.src]+' '+evidence(e).title)].join(' ')};
   });
   const extra=picker('분석 기준일',edition.days.map(d=>[d.day,d.day]),day.day,v=>location.hash='analysis/'+(location.hash.split('?')[0].split('/')[1]||'')+'?day='+v);
   explorer(root,{title:'철강산업 영향 분석',rows,id,placeholder:'주제 또는 검토 조건 검색',choices:groups(rows,'전 분야'),extra:container('tools',extra,topicFilter(day,params)),route:r=>'analysis/'+r.key+'?day='+day.day+(params.get('state')?'&state='+encodeURIComponent(params.get('state')):''),
     detail(box,r){
       const t=ref.topics[r.key],s=day.choices[r.key];
       box.append(pill('검토 가설','teal'),el('h2',t.title),el('p',t.question,'lead'),note('가설 선택 기준 '+day.day+' · 지표와 관련 자료는 현재 공개본 기준입니다.'));
-      analysisText(box,day,r.key);
+      analysisText(box,day,r.key);analysisCalculation(box,day,r.key);
       const facts=group(box,'관련 공개 지표');
       for(const k of t.metrics)facts.append(metricLink(k));
       box.append(para('영향 경로',t.channel),para('위험 가설',t.risk),para('기회 가설',t.opportunity),para('대응 제안 · '+t.when,t.action));
@@ -369,13 +379,22 @@ function analysisPage(root,id,params){
       box.append(makeButton('분석 저장 ↓',()=>download(t.title,[day.day+' · '+t.title,'공개 정보 기반 가설',t.question,t.channel,t.risk,t.opportunity,t.action,...(s?[s,...t.options[s]]:[]),...t.metrics.map(k=>{const f=ref.metrics[k];return [f.period,f.scope,f.label,f.value,ref.sources[f.doc].url].join(' · ');})]),'save'));
     }});
 }
-function companyPage(root,id){
-  const rows=entries(ref.metrics).map(([key,m])=>({key,title:m.label,sub:m.scope,label:m.period,badge:m.value,group:ref.sources[m.doc].title,text:[m.locator,m.note,m.value,m.unit].join(' ')}));
-  explorer(root,{title:'포스코 공개 지표',rows,id,placeholder:'지표·기간·법인 검색',choices:groups(rows,'전체 공시·발표'),route:r=>'company/'+r.key,
+function companyPage(root,id,params){
+  const d=dayOf(params),path='company?day='+d.day;
+  issuerRegisters(root);
+  const scenarios=fold('단가 민감도 · 전기와 구입 스크랩');
+  const pair=container('pair');
+  for(const key of ['electric','bought'])sensitivity(pair,key);
+  if(pair.children.length){scenarios.append(pair);root.append(scenarios);}
+  const methods={review:'원문 대조',table:'공개 표 자동 추출',filing:'AI 원문 대조'};
+  const method=params.get('method')||'';
+  const select=picker('지표 확인 방식',[['','전체 확인 방식'],...entries(methods)],method,v=>location.hash=path+'&method='+v);
+  const rows=entries(ref.metrics).filter(([,m])=>!method||(Object.hasOwn(methods,m.method)?m.method:'filing')===method).map(([key,m])=>({key,title:m.label,sub:m.scope,label:m.period,badge:m.value,group:ref.sources[m.doc].title,text:[m.locator,m.note,m.value,m.unit].join(' ')}));
+  explorer(root,{title:'포스코 공개 지표',rows,id,placeholder:'지표·기간·법인 검색',choices:groups(rows,'전체 공시·발표'),extra:select,route:r=>'company/'+r.key+'?day='+d.day+'&method='+method,
     detail(box,r){
       const m=ref.metrics[r.key],source=ref.sources[m.doc];
       box.append(pill(m.period,'teal'),el('h2',m.label),el('strong',m.value,'metric'),el('p',m.scope),note(m.change||'비교 기간 수치 없음'));
-      if(m.previous!==null&&m.before){
+      if(m.previous!=null&&m.before){
         const a=Number(m.previous),b=Number(m.number),max=Math.max(Math.abs(a),Math.abs(b),1);
         for(const [period,val] of [[m.before,a],[m.period,b]]){
           const bar=el('meter');bar.min=0;bar.max=max;bar.value=Math.abs(val);bar.setAttribute('aria-label',period+' 절댓값');
@@ -383,8 +402,9 @@ function companyPage(root,id){
         }
       }
       box.append(note((m.method==='review'?'기존 원문 대조':m.method==='table'?'공식 표 자동 추출':'공시 원문 대조')+' · 자료 기준 '+m.checked),para('해석할 때 유의할 점',m.note),para('원문 위치',m.locator),note(source.date),link(source.title,source.url,'sourceLine'));
+      sensitivity(box,r.key);
       const themes=entries(ref.topics).filter(([,t])=>t.metrics.includes(r.key));
-      if(themes.length){const g=group(box,'이 지표와 연결된 가설');for(const [k,t] of themes)g.append(internal(t.title,'analysis/'+k));}
+      if(themes.length){const g=group(box,'이 지표와 연결된 가설');for(const [k,t] of themes)g.append(internal(t.title,'analysis/'+k+'?day='+d.day));}
     }});
 }
 function noticeDialog(r){

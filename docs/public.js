@@ -23,7 +23,7 @@ const credits={
   eurofer:'유럽철강협회 (EUROFER)',worldsteel:'Source: World Steel Association (worldsteel)',iea:'국제에너지기구 (IEA, Paris)'
 };
 const dates={shared:'공식 계정 공유일',board:'작성일',published:'발행일',dateline:'본문 날짜',modified:'사이트 수정일',rss:'RSS 게시일',catalog:'발간물 등록일',release:'발표일'};
-const newTabs=['events','evidence','directory','sectors','sources','brief','analysis','company','us','search'];
+const newTabs=['library','events','evidence','directory','sectors','sources','brief','analysis','company','us','search'];
 const sections=['trade','industry','policies','agenda'];
 const isIndustry=d=>d.source==='iea'||d.source==='worldsteel';
 const typeName=d=>(isIndustry(d)?industryKinds:tradeKinds)[d.kind];
@@ -385,6 +385,7 @@ function setupFilters(params){
   }
 }
 const pages={
+  library:['자료실','통합 자료실','통상과 철강·에너지 자료를 함께 검색하거나 정책별 공식 근거를 펼쳐보세요.'],
   events:['분석','사건 분석','공식 문서별 절차를 추적하고 자동차 공공조달 사례와 구매 기준을 비교하세요.'],
   evidence:['자료실','수집한 자료','수집 경로와 AI 분석에 사용된 근거를 원문에 연결합니다.'],
   directory:['정보원 관리','정보원 및 구독','공식 정보원에서 발행 자료와 구독 방법을 확인하세요. 관심 표시는 이 브라우저에만 저장됩니다.'],
@@ -458,7 +459,7 @@ function heading(id){
   by('section').textContent=section;by('current').textContent=mode==='brief'?'POSCO 일일 분석':title;
   by('intro').textContent=desc;by('title').textContent=title;by('actions').replaceChildren();
   document.title=title+' · Carbon Intelligence';
-  by('notice').close();
+  by('notice').close();by('notice').querySelector('article').replaceChildren();
   for(const a of by('tabs').querySelectorAll('a'))a.removeAttribute('aria-current');
   const weekly=mode==='brief'&&['weekly','kotra'].includes(id);
   by('tab-'+(weekly?'weekly':mode)).setAttribute('aria-current','page');

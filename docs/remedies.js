@@ -63,12 +63,18 @@ function addRates(box,r){
 function recordDetail(box,r,dialog=false){
   box.append(pill(r.barcode?'결정 메모':'미국 연방관보'),el('h2',shortRecord(r)),el('p',r.title));
   facts(box,[['사건번호',r.cases.join(', ')],['심사기간',r.per||'별도 확인'],['문서번호',r.barcode||r.id.split(':')[0]],['출처',r.barcode?'공개 PDF 파일 지문 대조 완료':'공개 색인 대조']]);
+  if(r.perBy)for(const [code,period] of entries(r.perBy))box.append(internal(code+' · '+period,'us/compare?case='+code));
+  if(r.poscoNames?.length)box.append(para('공고에 기재된 대상',r.poscoNames.join(' · ')));
+  if(r.resc?.length)box.append(para('재심 철회 관련 표기',r.resc.join(' · ')));
+  if(r.ns)box.append(para('개별 심사 비선정 기업 요율',r.ns.r+'% · '+r.ns.l));
+  recordSteps(box,r);
   if(!dialog)box.append(makeButton('상세 보기',()=>recordDialog(r),'primary'));
   box.append(link(r.barcode?'결정 메모 PDF':'관보 원문',recordUrl(r),'more'));
   addRates(box,r);
   if(r.barcode){
     box.append(note('공개 메모 기반 AI 요약입니다. 상무부 원문과 적용 범위를 대조하세요.'));
     for(const [label,text] of [['메모 요약',r.summary],['포스코 관련 내용',r.posco],['판단 변화',r.changes]])if(text)box.append(para(label,text));
+    if(r.outcomes?.length)box.append(usTable(['쟁점','자료','판정 분류','원문 위치'],r.outcomes.map(o=>[o.title,o.kind,o.outcome,o.locator])));
     if(r.issues.length){
       const g=group(box,'쟁점별 판단 · '+r.issues.length+'건');
       for(const x of r.issues){
@@ -84,6 +90,10 @@ function recordDetail(box,r,dialog=false){
         terms.append(internal(l[1]+' · '+l[3]+' · '+pages.join(', ')+'쪽','us/lex?item='+encodeURIComponent(k)));
       }
       box.append(terms);
+    }
+    for(const [key,pages] of entries(r.courts||{})){
+      const i=remedies.court.findIndex(c=>c.id===key);
+      if(i>=0)box.append(internal('판례 '+key+' · '+pages.join(', ')+'쪽','us/court?item=court'+i));
     }
     box.append(note('PDF '+r.pages+'쪽 · SHA-256 '+r.digest));
   }
@@ -109,12 +119,15 @@ function recordsView(root,view,params){
   if(view==='list'){
     const list=container('panel'),count=note(''),q=searchBox('품목·문서 번호 검색',show);
     const pick=picker('품목',groups(rows,'모든 품목'),'',show);
+    const pickCase=picker('사건별 목록',[['','모든 사건'],...Object.keys(remedies.cases).map(c=>[c,c])],'',show);
+    const stage=picker('판정 단계',[['','모든 단계'],...[...new Set(records.map(r=>r.k))].map(k=>[k,k])],'',show);
+    let visible=[];
     function show(){
-      const subset=rows.filter(x=>(!pick.value||pick.value===x.group)&&matches(q.value,x.text,x.title));
-      count.textContent=subset.length+'건';
+      const subset=rows.filter(x=>(!pickCase.value||x.r.cases.includes(pickCase.value))&&(!stage.value||x.r.k===stage.value)&&(!pick.value||pick.value===x.group)&&matches(q.value,x.text,x.title));
+      visible=subset.map(x=>x.r);count.textContent=subset.length+'건';
       list.replaceChildren(subset.length?usTable(['자료','사건번호','심사기간','문서'],subset.map(({r})=>[docButton(r),r.cases.join(' · '),r.per||'미확인',r.barcode||r.id.split(':')[0]])):note('검색어나 필터를 변경하세요.'));
     }
-    root.append(container('tools',q,pick,type,per),count,list);show();return;
+    root.append(container('tools',q,pick,type,per,pickCase,stage,makeButton('CSV 저장 ↓',()=>csvFile(visible))),count,list);show();return;
   }
   explorer(root,{rows,id:params.get('item'),memoryKey:view+kind+period,title:usViews[view],placeholder:'공고·결정 메모·쟁점·기업 검색',choices:groups(rows,'전 품목'),extra:container('tools',type,per),route:x=>{params.set('item',x.key);return path+'?'+params;},detail:(box,x)=>recordDetail(box,x.r)});
 }
@@ -123,6 +136,7 @@ function compareView(root,all,params){
   const selected=codes.find(([k])=>k===params.get('case'))?.[0]||'C-580-884';
   const box=container('panel',el('h2',all?'전체 사건 비교':'사건별 세율 추이'),note('관보에 표시된 기업별 수치입니다. 예비·최종·정정과 생산자·수출자 조합을 구분하세요. 미확인 값은 0으로 계산하지 않습니다.'));
   if(!all)root.append(picker('사건번호',codes,selected,v=>location.hash='us/compare?case='+v));
+  if(!all){caseRounds(root,selected);roundCompare(root,selected);}
   const rows=[];
   for(const [code] of codes.filter(([k])=>all||k===selected)){
     const found=remedies.records.filter(r=>!r.barcode&&r.cases.includes(code)&&r.rates.length);
@@ -139,6 +153,7 @@ function remedyView(root,view,params){
   const u=remedies;
   if(view==='weekly'){
     const start=root.querySelector('select').value,end=new Date(Date.parse(start)+6*86400000).toISOString().slice(0,10);
+    weeklyDelta(root,start,end);
     const memos=u.records.filter(r=>r.barcode&&r.d>=start&&r.d<=end);
     const pane=container('panel',el('h3','선택한 주의 결정 메모 · '+memos.length+'건'));
     for(const r of memos)pane.append(docButton(r));
@@ -148,6 +163,7 @@ function remedyView(root,view,params){
   if(view==='list'||view==='records')return recordsView(root,view,params);
   if(view==='compare'||view==='compare/all')return compareView(root,view==='compare/all',params);
   if(view==='audit'){
+    auditTotals(root);
     const memos=u.records.filter(r=>r.barcode);
 
     root.querySelector('.signals').before(container('panel',el('h2','공개 자료 대조'),note('기준 '+u.generated.slice(0,10)+' · 결정 메모 PDF '+memos.length+'건의 SHA-256 일치 · 관보 품목별 기록 '+(u.records.length-memos.length)+'건. 파일 일치 여부와 해석의 정확성은 별도로 확인하세요.'),link('대조한 공개 판본',usBase()+'index.html','sourceLine')));
@@ -159,6 +175,28 @@ function remedyView(root,view,params){
     rows.push({key:key||view+rows.length,title,group:group||'기타',label:label||group,badge:badge||r?.d,sub:sub||(r?[product(r),r.per,r.k].filter(Boolean).join(' · '):''),text:JSON.stringify(x)+' '+(r?.cases||[]).join(' '),x});
   }
   const topic=k=>topicLabels[k]||k;
+  if(view==='issues'||view==='risk'){
+    const outcomes=u.records.flatMap(m=>(m.outcomes||[]).map(v=>({...v,m})));
+    const panel=fold('쟁점별 수용 여부 · '+outcomes.length+'건',note('공개 결정 메모 색인의 분류입니다. 각 판정의 적용 범위와 이유는 해당 문서에서 확인하세요.'));
+    const table=container(''),kind=picker('수용 여부',[['','전체 결과'],...[...new Set(outcomes.map(o=>o.outcome))].map(k=>[k,k])],'',draw);
+    const code=picker('판단 사건',[['','전체 사건'],...[...new Set(outcomes.flatMap(o=>o.m.cases))].map(k=>[k,k])],'',draw);
+    function draw(){
+      const rows=outcomes.filter(o=>(!kind.value||o.outcome===kind.value)&&(!code.value||o.m.cases.includes(code.value)));
+      table.replaceChildren(note(rows.length+'건'),usTable(['쟁점','판정 분류','문서와 심사기간','원문 위치'],rows.map(o=>[o.title,o.outcome,docButton(o.m),o.locator])));
+    }
+    panel.append(container('tools',kind,code),table);draw();root.append(panel);
+    if(view==='risk'){
+      const cases=entries(u.cases).map(([k,v])=>{
+        const list=u.records.filter(r=>r.cases.includes(k)&&r.per);
+        const recent=list.find(r=>/예비|최종/.test(r.k));
+        const pending=recent&&recent.k.includes('예비')&&!list.some(r=>r.per===recent.per&&r.k.includes('최종')&&r.d>=recent.d);
+        const cases=outcomes.filter(x=>x.m.cases.includes(k)&&x.outcome==='불수용'&&x.m.k.includes('최종')&&x.m.per);
+        const repeated=[...new Set(cases.map(o=>o.title))].filter(t=>new Set(cases.filter(o=>o.title===t).map(o=>o.m.per)).size>=2);
+        return [internal(k+' · '+ref.products[v],'us/compare?case='+k),recent?docButton(recent):'판단 대기',pending?'후속 최종 판정 대조':'최신 절차 확인',repeated.join(', ')||'반복 확인 전'];
+      });
+      root.append(fold('사건별 차기 검토 · '+cases.length+'건',note('반복 항목은 서로 다른 두 심사기간 이상의 최종 메모에서 같은 제목이 불수용으로 분류된 경우에만 표시합니다.'),usTable(['사건','최근 예비·최종','후속 확인','반복 불수용 쟁점'],cases)));
+    }
+  }
   if(view==='issues')for(const r of u.records.filter(r=>r.barcode))for(const i of r.issues)add({b:r.barcode,...i},i.title,product(r),i.posco?'포스코 관련':r.t);
   if(view==='risk'||view==='alerts'){
     for(const x of u.followups)add(x,x.name,x.company,'후속 판단 확인');
@@ -177,17 +215,32 @@ function remedyView(root,view,params){
   if(view==='lex')for(const [key,x] of entries(u.laws))add(x,x[1]+' · '+x[3],x[0],x[0],'',x[2]||x[4],key);
   if(view==='program')for(const x of u.rates)add(x,x.name,product(memoBy(x.b)),x.status,rateText(x.rate));
   const descriptions={signals:'공개 메모의 문구를 찾은 후보입니다. 별도 판단이 필요합니다.',peers:'같은 제도라도 조사 기간과 기업이 다를 수 있습니다. 측정 불가는 0%가 아닙니다.',claims:'공개 결정 메모에 인용된 주장과 상무부 판단을 구분합니다.',program:'제도별 요율과 공고 총계는 각각의 근거에서 확인합니다. 누락값과 반올림 차이가 있을 수 있습니다.',notices:'공고가 특정 기업의 신청이나 실제 수혜를 의미하지 않습니다.',risk:'공개 절차와 후속 확인 문구에 따른 검토 후보입니다.',references:'공개 결정 메모에 인용된 서면의 서지정보입니다.'};
-  explorer(root,{rows,id:params.get('item'),memoryKey:'us/'+view,title:usViews[view],choices:groups(rows,'전체 분류'),placeholder:'쟁점·기업·근거 검색',extra:note(descriptions[view]||'공개 색인 기준 '+u.generated.slice(0,10)),route:r=>'us/'+view+'?item='+encodeURIComponent(r.key),detail(box,r){
+  const extra=container('tools',note(descriptions[view]||'공개 색인 기준 '+u.generated.slice(0,10)));
+  let filtered=rows;
+  const filters=[['case','사건',r=>memoBy(r.x.b)?.cases||[]],['period','심사기간',r=>[memoBy(r.x.b)?.per]],['status','판단·상태',r=>[r.x.status||r.x.outcome||r.x.decision]],['topic','세부 쟁점',r=>[r.x.topic&&topic(r.x.topic)]]];
+  for(const [key,label,value] of filters){
+    const options=[...new Set(rows.flatMap(value).filter(Boolean))];
+    if(options.length<2||options.length>50)continue;
+    const choice=params.get(key)||'';
+    extra.append(picker(label+' 필터',[['',label+' 전체'],...options.map(v=>[v,v])],choice,v=>{
+      params.delete('item');if(v)params.set(key,v);else params.delete(key);location.hash='us/'+view+'?'+params;
+    }));
+    if(choice)filtered=filtered.filter(r=>value(r).includes(choice));
+  }
+  explorer(root,{rows:filtered,id:params.get('item'),memoryKey:'us/'+view,title:usViews[view],choices:groups(filtered,'전체 분류'),placeholder:'쟁점·기업·근거 검색',extra,route:r=>{params.set('item',r.key);return 'us/'+view+'?'+params;},detail(box,r){
     const x=r.x;
     box.append(pill(r.label),el('h2',r.title),note(r.sub));
     if(view==='lex'){
       box.append(el('p',x[4]));if(x[5])box.append(link('법령 원문',x[5],'sourceLine'));
+      u.court.forEach((c,i)=>{if(c.laws?.includes(r.key))box.append(internal('관련 판례 · '+c.title,'us/court?item=court'+i));});
       const g=group(box,'결정 메모 인용 위치');
       for(const [b,terms] of entries(u.citations))if(Object.hasOwn(terms,r.key))memoRef(g,b,terms[r.key].join(', '));
       if(g.children.length===1)g.append(note('연결된 메모가 없습니다.'));return;
     }
     if(view==='court'){
       for(const [date,title,desc,url] of x.events)box.append(para(date+' · '+title,desc),link('원문',url,'sourceLine'));
+      for(const key of x.laws||[])if(u.laws[key])box.append(internal(u.laws[key][1]+' · '+u.laws[key][3],'us/lex?item='+encodeURIComponent(key)));
+      for(const m of u.records)if(m.courts?.[x.id])memoRef(box,m.barcode,m.courts[x.id].join(', '));
       if(x.tip)box.append(para('검토 기준',x.tip));
       if(x.note)box.append(note(x.note));return;
     }
@@ -216,4 +269,140 @@ function remedyView(root,view,params){
       }
     }
   }});
+}
+function caseRounds(root,code){
+  const periods=remedies.periods?.[code]||{};
+  const items=remedies.records.filter(r=>r.cases.includes(code));
+  function range(r){
+    const value=r.perBy?.[code];
+    if(!value)return r.per;
+    const dates=value.split('-').map(n=>{
+      const [m,d,y]=n.split('/');
+      return [y?.length===2?'20'+y:y,m?.padStart(2,'0'),d?.padStart(2,'0')].join('-');
+    });
+    return entries(periods).find(([,p])=>p.b===dates[0]&&p.e===dates[1])?.[0].slice(4)||value;
+  }
+  const groups=new Map();
+  for(const r of items){
+    const k=range(r)||'별도 절차·기간 미확인';
+    if(!groups.has(k))groups.set(k,[]);
+    groups.get(k).push(r);
+  }
+  const panel=container('panel',el('h2',code+' · 심사기간별 기록'),note('심사 대상 기간과 공고일을 구분합니다. 정정·재심·법원 판결 반영 여부는 관보에서 확인하세요.'));
+  for(const [key,rows] of groups){
+    const period=periods['REV:'+key];
+    const detail=el('details','','inlineDetail');
+    detail.append(el('summary',(period?period.b+' ~ '+period.e:key)+' · '+rows.length+'건'));
+    if(period)detail.append(note('심사기간 '+key+' · '+code));
+    for(const r of rows)detail.append(docButton(r,r.d+' · '+r.k+' · '+r.id));
+    panel.append(detail);
+  }
+  root.append(panel);
+}
+function recordSteps(box,r){
+  const key='carbon-check-'+(r.digest||r.id);
+  const states=['대상 품목과 사건번호 대조','심사기간과 적용일 확인','기업별 세율과 정정 여부 확인','후속 결정과 판례 검토'];
+  const detail=el('details','','inlineDetail'),summary=el('summary'),msg=note('이 브라우저에만 저장합니다.');
+  detail.append(summary,msg);
+  let flags=0;
+  try{flags=Number(localStorage.getItem(key))&15;}catch{}
+  function status(){summary.textContent='검토표 · '+states.filter((v,i)=>flags&(1<<i)).length+' / 4';}
+  function write(v){
+    flags=v;status();
+    try{if(v)localStorage.setItem(key,String(v));else localStorage.removeItem(key);}catch{msg.textContent='현재 화면에서만 유지합니다.';}
+  }
+  states.forEach((name,i)=>{
+    const input=el('input'),label=el('label','','reviewStep');input.type='checkbox';input.checked=!!(flags&(1<<i));
+    input.onchange=()=>write(input.checked?flags|(1<<i):flags&~(1<<i));
+    label.append(input,name);detail.append(label);
+  });
+  detail.append(makeButton('검토표 초기화',()=>{write(0);for(const el of detail.querySelectorAll('input'))el.checked=false;}));
+  status();box.append(detail);
+}
+function csvFile(records){
+  const clean=value=>{
+    const text=String(value??'').replace(/[\r\n\t]+/g,' ');
+    return '"'+(/^\s*[=+@-]/.test(text)?"'":'')+text.replaceAll('"','""')+'"';
+  };
+  const rows=[['일자','품목','사건번호','심사기간','단계','문서번호','대상과 표시 요율','출처']];
+  for(const r of records)rows.push([r.d,product(r),r.cases.join(' / '),r.per||entries(r.perBy||{}).map(v=>v.join(' ')).join(' / '),r.k,r.id,r.rates.map(x=>[x.n||x.company,x.r!=null?x.r+'%':x.rate].join(' ')).join(' / '),recordUrl(r)]);
+  const a=el('a'),url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(row=>row.map(clean).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download='AD-CVD.csv';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+}
+function roundCompare(root,code){
+  const memos=remedies.records.filter(r=>r.barcode&&r.cases.includes(code)&&r.per);
+  if(memos.length<2)return;
+  const options=memos.map(r=>[r.barcode,r.per+' · '+r.k+' · '+r.d]);
+  const a=picker('기준 차수',options,options[1][0],show),b=picker('비교 차수',options,options[0][0],show);
+  const result=container('roundResult');
+  const section=container('panel',el('h2',code+' · 두 차수 비교'),note('왼쪽은 기준, 오른쪽은 비교 차수입니다. 단위는 퍼센트포인트(%p)입니다.'),container('tools',a,b,makeButton('순서 바꾸기',()=>{[a.value,b.value]=[b.value,a.value];show();})),result);
+  function show(){
+    result.replaceChildren();
+    if(a.value===b.value){result.append(note('서로 다른 두 차수를 선택하세요.'));return;}
+    const pair=[a.value,b.value].map(memoBy);
+    const columns=container('pair');
+    for(const r of pair){
+      const t=remedies.totals[r.barcode];
+      const col=container('scenario',el('h3',r.per+' · '+r.k),docButton(r,'결정 메모 '+r.barcode),note(r.issues.length+'개 쟁점'));
+      if(t){
+        col.append(el('strong','관보 총세율 '+rateText(t.total)));
+        const notice=remedies.records.find(x=>x.id===t.id);
+        if(notice)col.append(docButton(notice,'공고 '+t.id+' · '+t.p+'쪽'));
+      }else addRates(col,r);
+      if(r.changes)col.append(para('판단 변화',r.changes));
+      for(const o of r.outcomes||[])col.append(para(o.title+' · '+o.outcome,o.kind+' · '+o.locator));
+      columns.append(col);
+    }
+    result.append(columns);
+    const groups=pair.map(m=>remedies.rates.filter(x=>x.b===m.barcode));
+    const names=new Set(groups.flat().map(x=>x.k));
+    const value=x=>x?(Number.isFinite(x.rate)?rateText(x.rate):x.status):'확인 안 됨';
+    if(names.size){
+      const rows=[...names].map(k=>{
+        const [left,right]=groups.map(g=>g.filter(x=>x.k===k));
+        const matched=left.length===1&&right.length===1&&[...left,...right].every(x=>Number.isFinite(x.rate));
+        const delta=matched?right[0].rate-left[0].rate:null;
+        return [(right[0]||left[0]).name,left.map(value).join(', ')||'—',right.map(value).join(', ')||'—',delta===null?'비교 보류':(delta>0?'+':'')+delta.toFixed(2)+'%p'];
+      });
+      result.append(usTable(['제도','기준','비교','증감'],rows),note('두 차수에서 동일 제도에 수치가 한 개씩 확인될 때만 계산합니다. 제도별 합계와 총세율은 다를 수 있습니다.'));
+    }
+    const topics=container('pair');
+    for(const r of pair){
+      const col=el('div');
+      for(const x of r.issues){
+        const d=el('details','','inlineDetail');d.append(el('summary',x.title),el('p',x.position));col.append(d);
+      }
+      topics.append(col);
+    }
+    result.append(fold('쟁점별 판단 대조',topics));
+  }
+  show();root.append(section);
+}
+function auditTotals(root){
+  const rows=entries(remedies.totals).map(([b,t])=>{
+    const r=memoBy(b);
+    const rates=remedies.rates.filter(x=>x.b===b&&Number.isFinite(x.rate));
+    const sum=rates.reduce((n,x)=>n+x.rate,0);
+    return [docButton(r),rateText(t.total),rates.length?rateText(sum):'—',rates.length?(t.total-sum).toFixed(2)+'%p':'—'];
+  });
+  root.querySelector('.signals').before(fold('관보 총세율과 제도별 확인 수치 대조 · '+rows.length+'건',note('공고 총세율에서 수치가 있는 제도별 요율의 합을 뺀 값입니다. 차이만으로 원인이나 오류를 단정할 수 없습니다.'),usTable(['메모','관보 총세율','확인 합계','차이'],rows)));
+}
+function weeklyDelta(root,start,end){
+  const ago=day=>new Date(Date.parse(day)-604800000).toISOString().slice(0,10);
+  const periods=[[start,end],[ago(start),ago(end)]];
+  const rows=periods.map(([a,b])=>edition.notices.filter(r=>r.day>=a&&r.day<=b));
+  const items=periods.map(([a,b])=>remedies.records.filter(r=>r.barcode&&r.d>=a&&r.d<=b));
+  const panel=container('panel',el('h2','직전 주와 비교'),usTable(['구분','선택한 주','직전 주'],[['기간',...periods.map(v=>v.join(' ~ '))],['관보 문서',...rows.map(v=>new Set(v.map(n=>n.code)).size)],['품목별 기록',...rows.map(v=>v.length)],['결정 메모',...items.map(v=>v.length)]]));
+  const cases=new Set(rows.flat().flatMap(r=>r.cases));
+  for(const code of cases){
+    const line=rows.map(v=>[...new Set(v.filter(n=>n.cases.includes(code)).map(n=>n.stage))].join(', ')||'기록 없음');
+    panel.append(internal(code+' · '+line[1]+' → '+line[0],'us/compare?case='+code));
+  }
+  if(rows[1].length||items[1].length){
+    const prior=fold('직전 주 공고와 결정 메모');
+    for(const n of rows[1])prior.append(internal(n.day+' · '+ref.products[n.product]+' · '+n.stage,'us/'+n.code+'-'+n.product));
+    for(const m of items[1])prior.append(docButton(m));
+    panel.append(prior);
+  }
+  root.querySelector('.reporttop').after(panel);
 }
