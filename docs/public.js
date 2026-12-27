@@ -23,6 +23,7 @@ const credits={
   eurofer:'유럽철강협회 (EUROFER)',worldsteel:'Source: World Steel Association (worldsteel)',iea:'국제에너지기구 (IEA, Paris)'
 };
 const dates={board:'작성일',published:'발행일',dateline:'본문 날짜',modified:'사이트 수정일',rss:'RSS 게시일',catalog:'발간물 등록일',release:'발표일'};
+const newTabs=['brief','analysis','company','us','search'];
 const sections=['trade','industry','policies','agenda'];
 const isIndustry=d=>d.source==='iea'||d.source==='worldsteel';
 const typeName=d=>(isIndustry(d)?industryKinds:tradeKinds)[d.kind];
@@ -156,6 +157,7 @@ function tradeDetail(d,box) {
 }
 function policyDetail(p,box) {
   const main=p.docs.find(d=>d.id===p.focus);
+  box.append(internal('이 정책의 철강산업 영향 분석 →','analysis/'+p.id,'more'));
   box.append(el('p','표시 기준 · '+main.label+' / 게시 시점의 상태','note'));
   if(main.status==='정책 발표')box.append(el('p','정책 방향을 밝힌 발표문입니다. 시행일은 후속 입법에서 확인하세요.','note'));
   if(main.status==='입법 심사 중'||main.status==='입법 제안')box.append(el('p','제안의 최종 채택과 적용일은 확인되지 않았습니다.','note'));
@@ -345,7 +347,19 @@ function activate(){
   const [path,query]=location.hash.slice(1).split('?');
   const [requested,id]=path.split('/');
   const params=new URLSearchParams(query);
-  mode=sections.includes(requested)?requested:'trade';
+  mode=sections.includes(requested)||newTabs.includes(requested)?requested:'brief';
+  const extra=newTabs.includes(mode);
+  by('reports').hidden=!extra;
+  by('alerts').hidden=extra;
+  by('stamp').textContent='자료 게시 기준 '+content.asof.slice(0,16).replace('T',' ')+' KST';
+  for(const a of by('tabs').children)a.removeAttribute('aria-current');
+  if(extra){
+    by('agenda').hidden=by('browse').hidden=true;
+    by('tab-'+mode)?.setAttribute('aria-current','page');
+    renderPublic(mode,id,params);
+    window.scrollTo(0,0);
+    return;
+  }
   focus=(mode==='agenda'?lookup(id):content[mode].some(r=>r.id===id))?id:'';
   for(const k of sections){
     const tab=by('tab-'+k);
@@ -367,6 +381,7 @@ async function init(){
   for(const d of content.trade)d.id=[d.source,d.day,d.kind].join('-');
   content.trade=content.trade.concat(content.europe).sort((a,b)=>b.day.localeCompare(a.day));
   by('stamp').textContent='게시 기준 '+content.asof.slice(0,16).replace('T',' ')+' KST';
+  await loadPublic();
   const agenda=allEvents();
   const count={trade:content.trade.length,industry:content.industry.length,policies:content.policies.length,agenda:agenda.filter(e=>offset(e)<=90).length};
   for(const k of sections)by('tab-'+k).querySelector('span').textContent=count[k];

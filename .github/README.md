@@ -2,7 +2,14 @@
 
 [공개 페이지 열기](https://kalamari0227.github.io/carbon_intel/)
 
-글로벌 철강산업과 에너지 전환, EU 통상정책을 함께 살펴보는 한국어 자료실입니다. 기관이나 주제를 선택하면 해당 화면의 주소를 공유할 수 있습니다.
+[일일 브리핑](https://kalamari0227.github.io/carbon_intel/#brief)에서 우선 검토할 세 가지 쟁점을 확인하고 [통합검색](https://kalamari0227.github.io/carbon_intel/#search)으로 주제, 공시 지표, 사건번호를 찾을 수 있습니다.
+
+- [영향 분석](https://kalamari0227.github.io/carbon_intel/#analysis)에서 철강산업 32개 주제의 위험과 기회, 대응 가설을 살펴보세요. AI는 사전에 정리한 검토 조건 중 하나를 선택합니다. 분석은 기업의 공식 입장이나 실제 거래를 뜻하지 않습니다.
+- [포스코 공시](https://kalamari0227.github.io/carbon_intel/#company)에서 42개 지표의 기간·대상 법인·원문 위치를 확인하고 [철강사 비교](https://kalamari0227.github.io/carbon_intel/#brief/peers)에서 전기로 투자 단계를 비교하세요.
+- [EU 주간 비교](https://kalamari0227.github.io/carbon_intel/#brief/weekly)와 [KOTRA 호별 비교](https://kalamari0227.github.io/carbon_intel/#brief/kotra)는 각각 공식 기록과 협회 배포가 확인된 자료의 주제를 보여 줍니다.
+- [미국 AD/CVD](https://kalamari0227.github.io/carbon_intel/#us)에서 한국산 철강 관련 공고를 품목과 사건번호로 찾고 [미국 연방관보](https://www.govinfo.gov/app/collection/FR)로 이동할 수 있습니다. 공고 하나가 여러 품목에 걸쳐 있으면 품목별로 표시합니다.
+
+일일 분석 주제·가설 선택, EU 주간 기록, KOTRA 호별 분류, 미국 관보 색인은 매시간 새 공개본을 확인합니다. 원천 자료의 조회 주기는 서로 다릅니다. 갱신이 지연되면 마지막 공개 시각을 표시하며 연결할 수 없으면 저장본을 사용합니다. 공시 수치와 아래 자료 목록, 정책 상세와 캘린더는 별도 검토 후 발행합니다.
 
 2026년 12월 27일 공개판에는 통상자료 124건, 철강·에너지 자료 97건, EU 정책 20개와 게시일 기준 90일 이내 일정 13건을 담았습니다. [EU 이사회 수정 의사일정](https://data.consilium.europa.eu/doc/document/ST-17193-2026-REV-4/en/pdf#page=3)에 나온 자동차 배출 기준과 산업가속화법의 협상 권한 논의는 채택 여부가 확인되지 않아 안건으로 표시했습니다.
 
