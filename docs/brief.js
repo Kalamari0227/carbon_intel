@@ -1,5 +1,6 @@
 'use strict';
-const feedUrl='https://carbon-intelligence.srv1716940.hstgr.cloud/public/updates.json';
+const finlit=location.origin==='https://carbon-intelligence.finlit-ai.cloud';
+const feedUrl=finlit?'/public/updates.json':'https://carbon-intelligence.srv1716940.hstgr.cloud/public/updates.json';
 let ref,edition,online=false,research,remedies,remedyEvidence;
 const entries=Object.entries;
 const kst=s=>s?new Date(Date.parse(s)+32400000).toISOString().slice(0,16).replace('T',' ')+' KST':'확인 전';
@@ -86,7 +87,7 @@ async function loadPublic(){
     if(remedyEvidence?.revision!==remedies?.revision)remedyEvidence=null;
     await indexEvidence();
     counts();
-    if(location.origin!=='https://kalamari0227.github.io')return;
+    if(!finlit&&location.origin!=='https://kalamari0227.github.io')return;
     refreshPublic();
     setInterval(()=>{if(!document.hidden)refreshPublic();},900000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-Date.parse(edition.generated)>3600000)refreshPublic();});
