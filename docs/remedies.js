@@ -131,6 +131,12 @@ function recordsView(root,view,params){
   }
   explorer(root,{rows,id:params.get('item'),memoryKey:view+kind+period,title:usViews[view],placeholder:'공고·결정 메모·쟁점·기업 검색',choices:groups(rows,'전 품목'),extra:container('tools',type,per),route:x=>{params.set('item',x.key);return path+'?'+params;},detail:(box,x)=>recordDetail(box,x.r)});
 }
+const coreNonSelected=new Set(['2024-02019','2024-17858','2025-08713','2026-00192','2026-14026','2026-20699']);
+function compareRatesForRecord(r){
+  const named=(r.rates||[]).map(x=>({...x,n:x.n+(coreNonSelected.has(r.id)&&r.cases.includes('C-580-879')?' · 비선정 기업 세율':'')}));
+  if(r.ns&&!named.length)named.push({n:'비선정 기업 세율 (POSCO 포함)',r:String(r.ns.r)});
+  return named;
+}
 function compareView(root,all,params){
   const codes=entries(remedies.cases).map(([k,v])=>[k,k+' · '+ref.products[v]]);
   const selected=codes.find(([k])=>k===params.get('case'))?.[0]||'C-580-884';
@@ -139,11 +145,11 @@ function compareView(root,all,params){
   if(!all){caseRounds(root,selected);roundCompare(root,selected);}
   const rows=[];
   for(const [code] of codes.filter(([k])=>all||k===selected)){
-    const found=remedies.records.filter(r=>!r.barcode&&r.cases.includes(code)&&r.rates.length);
+    const found=remedies.records.filter(r=>!r.barcode&&r.cases.includes(code)&&compareRatesForRecord(r).length);
     if(!found.length)rows.push([code,'—','수치 미확인','—','—',internal('사건 검색','us/records','more')]);
-    for(const r of found)for(const x of r.rates){
+    for(const r of found)for(const x of compareRatesForRecord(r)){
       const val=Number(x.r),cell=container('rateCell',el('strong',x.r+'%'));
-      if(Number.isFinite(val)&&val>=0){const meter=el('meter');meter.max=Math.max(1,...found.flatMap(a=>a.rates.map(v=>Number(v.r)).filter(Number.isFinite)));meter.value=val;meter.setAttribute('aria-label',x.n+' '+x.r+'%');cell.append(meter);}
+      if(Number.isFinite(val)&&val>=0){const meter=el('meter');meter.max=Math.max(1,...found.flatMap(a=>compareRatesForRecord(a).map(v=>Number(v.r)).filter(Number.isFinite)));meter.value=val;meter.setAttribute('aria-label',x.n+' '+x.r+'%');cell.append(meter);}
       rows.push([code,r.per||'미확인',r.k,x.n,cell,docButton(r,r.d)]);
     }
   }
@@ -266,6 +272,101 @@ function cvdProgramChart(root,params){
   }
   draw();
 }
+
+// Peer data are already PDF-checked selected programs, not a company's complete subsidy decomposition.
+function cvdPeerRows(data){
+  const memos=new Map(data.records.filter(r=>r.barcode).map(r=>[r.barcode,r])),by=new Map();
+  for(const x of data.bench||[]){
+    const m=memos.get(x.b);
+    if(!m||m.cases.length!==1||!m.cases[0].startsWith('C-')||!/^\d{4}$/.test(m.per)||!/^결정 메모 \((예비|최종)\)$/.test(m.k)||!x.firm)continue;
+    const key=x.b+'|'+x.firm;
+    if(!by.has(key))by.set(key,{b:x.b,code:m.cases[0],year:m.per,stage:m.k.includes('예비')?'p':'f',firm:x.firm,items:[]});
+    by.get(key).items.push(x);
+  }
+  return [...by.values()].map(r=>{
+    const unique=new Set(r.items.map(x=>x.k)).size===r.items.length,
+      values=r.items.filter(x=>Number.isFinite(x.rate)&&x.rate>=0),
+      groups=Object.fromEntries(Object.keys(cvdGroups).map(k=>{
+        const v=values.filter(x=>cvdGroup(x.k)===k);
+        return [k,unique&&v.length?cvdRound(v.reduce((a,x)=>a+x.rate,0)):null];
+      }));
+    return {...r,groups,sum:unique&&values.length?cvdRound(values.reduce((a,x)=>a+x.rate,0)):null,total:null,unknown:r.items.length-values.length};
+  }).sort((a,b)=>a.year.localeCompare(b.year)||b.stage.localeCompare(a.stage)||a.firm.localeCompare(b.firm));
+}
+function cvdPeerPanel(root,params){
+  const all=cvdPeerRows(remedies),codes=[...new Set(all.map(r=>r.code))].sort();
+  const panel=container('panel cvd-panel');panel.id='cvd-peer-chart';root.append(panel);
+  const change=(k,v,reset=[])=>{if(v)params.set(k,v);else params.delete(k);for(const x of reset)params.delete(x);history.replaceState(null,'','#us/program?'+params);draw();};
+  function draw(){
+    const code=codes.includes(params.get('peerCase'))?params.get('peerCase'):'C-580-879';
+    const local=all.filter(r=>r.code===code),firms=[...new Set(local.map(r=>r.firm))].sort();
+    const firm=firms.includes(params.get('peerFirm'))?params.get('peerFirm'):'';
+    const phase=['p','f'].includes(params.get('peerStage'))?params.get('peerStage'):'f';
+    const rows=local.filter(r=>(!firm||r.firm===firm)&&r.stage===phase);
+    panel.replaceChildren(el('h2','기업별 주요 보조금 제도 · 확인된 부분 기여도'),note('6개 CVD 사건의 검토된 기업별 프로그램을 표시합니다. 일부 제도(전력·배출권 등)의 확인 수치만 합산하므로 공식 총세율·전체 기여도·비선정 POSCO 요율이 아닙니다. 서로 다른 기업의 분모와 수혜 범위를 동일하게 단정하지 마세요.'));
+    panel.append(container('tools',picker('기업별 CVD 품목',codes.map(c=>[c,(ref.products[remedies.cases[c]]||c)+' · '+c]),code,x=>change('peerCase',x,['peerFirm'])),picker('기업별 조사 대상',[['','모든 조사 기업'],...firms.map(f=>[f,f])],firm,x=>change('peerFirm',x)),picker('기업별 판정 단계',[['f','최종'],['p','예비']],phase,x=>change('peerStage',x))));
+    if(!rows.length){panel.append(note('이 단계·기업의 검토 수치가 없습니다. 미확인이지 0%를 뜻하지 않습니다.'));return;}
+    const max=Math.max(.01,...rows.map(r=>r.sum||0)),chart=container('cvd-bars'),ns='http://www.w3.org/2000/svg';
+    const svgEl=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e;};
+    for(const r of rows){
+      const label=r.year+'년 '+(r.stage==='p'?'예비':'최종')+' · '+r.firm,row=container('cvd-row',container('cvd-row-title',el('strong',label),el('span','부분 합계 '+rateText(r.sum),'cvd-total'))),track=container('cvd-track');
+      if(r.sum===null)track.append(note('수치 확인 대기'));
+      else{
+        const svg=svgEl('svg',{viewBox:'0 0 1000 42',role:'img','aria-label':label+' · 확인 부분 합계 '+rateText(r.sum)});
+        svg.append(svgEl('rect',{x:0,y:0,width:1000,height:42,rx:5,fill:'#e8edf4'}));
+        let left=0;
+        for(const [k,[name,color]] of Object.entries(cvdGroups)){
+          const val=r.groups[k];if(!(val>0))continue;
+          const width=val/max*1000,rect=svgEl('rect',{x:left,y:0,width,height:42,fill:color});
+          const t=svgEl('title',{});t.textContent=name+' '+rateText(val);rect.append(t);svg.append(rect);
+          if(width>=105){const t=svgEl('text',{x:left+width/2,y:26,'text-anchor':'middle',fill:'white','font-size':'20','font-weight':'600'});t.textContent=rateText(val);svg.append(t);}
+          left+=width;
+        }
+        track.append(svg);
+      }
+      const m=memoBy(r.b),items=r.items.map(x=>[(topicLabels[x.k]||cvdGroups[cvdGroup(x.k)][0]),Number.isFinite(x.rate)?rateText(x.rate):x.status||'미확인',link('메모 '+x.p+'쪽',recordUrl(m)+'#page='+x.p)]);
+      row.append(track,note('검토 제도 '+r.items.length+'개 · 수치 미확인 '+r.unknown+'개'),fold('제도별 수치와 원문',usTable(['제도','확인 요율','근거'],items)),link('결정 메모 '+r.b,recordUrl(m)));chart.append(row);
+    }
+    panel.append(chart,container('cvd-legend',...Object.entries(cvdGroups).map(([k,[name]])=>container('cvd-key',el('span','','cvd-dot cvd-'+k),el('span',name)))),internal('관보상 사건별 총세율 확인','us/compare?case='+code,'more'));
+  }draw();
+}
+function programScope(root,params){
+  const peer=params.get('scope')==='peer';
+  root.append(container('panel',el('h3','세율 분석 범위'),note('포스코 직접 기여도 3개 사건 · 조사기업의 확인된 주요 제도 6개 사건'),container('tools',internal('포스코 개별 세율 기여도','us/program',peer?'more':'primary'),internal('6개 CVD 사건 기업별 기여도','us/program?scope=peer',peer?'primary':'more'),internal('원문 검토 범위','us/audit','more'))));
+  if(peer)cvdPeerPanel(root,params);else cvdProgramChart(root,params);
+}
+function verifiedPetitions(){
+  return [...remedies.claims,...(remedyEvidence?.reviewed||[])];
+}
+function evidenceCoverage(root){
+  if(!remedyEvidence)return;
+  const p=container('panel',el('h2','공개 결정 메모 분석 범위'),note('원문 텍스트 검색과 의미 검토를 구분합니다. 후보 0건은 주장이나 프로그램이 없다는 뜻이 아닙니다.'));
+  const documents=remedyEvidence.documents,reviewed=verifiedPetitions(),memos=new Map(remedies.records.filter(r=>r.barcode).map(r=>[r.barcode,r]));
+  p.append(container('cvd-metrics',...[['원문 텍스트 검색',documents.length+'건 / '+documents.reduce((n,x)=>n+x.pages,0)+'쪽'],['검토된 제소업체 주장',reviewed.length+'건'],['자동 문구 검토 후보',remedyEvidence.candidates.length+'건']].map(([l,v])=>container('cvd-metric',el('span',l),el('strong',v)))));
+  const table=Object.keys(remedies.cases).map(code=>{
+    const ds=documents.filter(d=>d.case.includes(code)),has=b=>memos.get(b)?.cases.includes(code);
+    return [internal(code+' · '+ref.products[remedies.cases[code]],'us/compare?case='+code),String(ds.length),String(ds.reduce((n,x)=>n+x.candidates,0)),String(reviewed.filter(x=>has(x.b)).length),String(new Set(remedies.rates.filter(x=>has(x.b)).map(x=>x.b)).size),String(new Set(remedies.bench.filter(x=>has(x.b)).map(x=>x.b)).size)];
+  });p.append(usTable(['사건','PDF 검색','문구 후보','검토된 주장','직접 요율 메모','기업별 부분 요율 메모'],table),note('0: 현재 검토된 해당 유형의 기록 없음. 원문 미확보·미조사·비선정·자료 미검토는 개별 문서에서 구분해야 합니다.'),internal('제소업체 주장과 후보','us/petitions','more'),internal('세율 기여도','us/program','more'));root.append(p);
+}
+function petitionCandidates(root,params){
+  if(!remedyEvidence)return;
+  const all=remedyEvidence.candidates,panel=container('panel',el('h2','공개 원문에서 찾은 제소·의견 문구'),note('자동 탐지 후보입니다. 해당 기업이 실제 제출자인지, 어느 나라·사건의 주장인지, 상무부 수용 여부는 원문과 서면을 확인해야 합니다. 인용된 다른 사건이나 복수 국가 문구도 포함될 수 있습니다.'));
+  const codes=[...new Set(all.flatMap(x=>memoBy(x.b)?.cases||[]))].sort(),parties=[...new Set(all.map(x=>x.party))].sort(),visible=container(''),count=note('');
+  let shown=20;
+  const c=picker('후보 사건',[['','전체 사건'],...codes.map(k=>[k,k+' · '+ref.products[remedies.cases[k]]])],'',reset),
+    p=picker('후보 주장자',[['','전체 주장자'],...parties.map(k=>[k,k])],'',reset);
+  function reset(){shown=20;draw();}
+  function draw(){
+    const rows=all.filter(x=>(!c.value||memoBy(x.b)?.cases.includes(c.value))&&(!p.value||x.party===p.value));count.textContent=rows.length+'개 후보 · '+Math.min(rows.length,shown)+'개 표시';
+    visible.replaceChildren(...rows.slice(0,shown).map(x=>{
+      const m=memoBy(x.b);return fold(x.party+' · '+(m?.cases.join(', ')||'')+' · '+(m?.per||m?.k||'')+' · '+x.page+'쪽',note(x.kind+' · 원문 발췌(검토 후보)'),el('p',x.excerpt),link('결정 메모 '+x.b+' · '+x.page+'쪽',recordUrl(m)+'#page='+x.page));
+    }));
+    if(rows.length>shown)visible.append(makeButton('20개 더 보기',()=>{shown+=20;draw();}));
+    if(!rows.length)visible.append(note('현재 검색 조건의 자동 문구 후보가 없습니다. 자료 미확인과 주장 없음은 다릅니다.'));
+  }
+  panel.append(container('tools',c,p),count,visible);root.append(panel);draw();
+}
+
 function remedyView(root,view,params){
   const u=remedies;
   if(view==='weekly'){
@@ -279,8 +380,9 @@ function remedyView(root,view,params){
   }
   if(view==='list'||view==='records')return recordsView(root,view,params);
   if(view==='compare'||view==='compare/all')return compareView(root,view==='compare/all',params);
-  if(view==='program')cvdProgramChart(root,params);
+  if(view==='program')programScope(root,params);
   if(view==='audit'){
+    evidenceCoverage(root);
     auditTotals(root);
     const memos=u.records.filter(r=>r.barcode);
 
@@ -325,7 +427,7 @@ function remedyView(root,view,params){
   if(view==='peers')for(const x of u.bench)add(x,x.firm+' · '+topic(x.k),x.firm,x.status,rateText(x.rate));
   if(view==='claims')for(const x of u.ideas)add(x,x.title,x.firm,x.firm,x.outcome);
   if(view==='green')for(const x of u.carbon)add(x,x.title,'탄소중립 설비','설비 지원');
-  if(view==='petitions')for(const x of u.claims)add(x,x.title,x.party,x.party,x.outcome);
+  if(view==='petitions')for(const x of verifiedPetitions())add(x,x.title,x.party,x.party,x.outcome);
   if(view==='policy'||view==='notices')for(const x of view==='policy'?u.korea:u.list)add(x,x.title,x.agency,x.term||x.target,x.date,x.agency);
   if(view==='references')for(const x of u.refs)add(x,x.title,refTypes[x.kind],refTypes[x.kind],x.when);
   if(view==='court')for(const x of u.court)add(x,x.title,x.n,x.code,x.period,x.result);
@@ -387,6 +489,7 @@ function remedyView(root,view,params){
       }
     }
   }});
+  if(view==='petitions')petitionCandidates(root,params);
 }
 function caseRounds(root,code){
   const periods=remedies.periods?.[code]||{};

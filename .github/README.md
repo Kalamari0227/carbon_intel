@@ -25,6 +25,13 @@
 - [미국 차수 비교](https://kalamari0227.github.io/carbon_intel/#us/compare)에서 심사기간과 제도별 요율을 대조합니다. [전체 목록](https://kalamari0227.github.io/carbon_intel/#us/list)의 검색 결과는 CSV로 저장됩니다. [쟁점별 이력](https://kalamari0227.github.io/carbon_intel/#us/issues)에서 판정 분류와 원문 위치를 확인하세요.
 - 사진 분석을 저장하면 호수·발행월·주차와 주제 코드만 이 브라우저에 남습니다. 이 기록은 공개 자료나 공식 근거에 합쳐지지 않습니다.
 
+## 미국 AD/CVD 심층 검토 범위
+
+- [세율 기여도](https://kalamari0227.github.io/carbon_intel/#us/program)는 포스코 직접 요율 검토본(3개 사건, 17개 메모)과 [기업별 주요 제도 부분 기여도](https://kalamari0227.github.io/carbon_intel/#us/program?scope=peer)(6개 CVD 사건)를 분리합니다. 일부 제도의 확인 수치 합계를 총세율로 해석하지 않습니다. 비선정 기업의 공통 세율은 [사건별 세율 추이](https://kalamari0227.github.io/carbon_intel/#us/compare?case=C-580-879)에서 구분합니다.
+- [제소업체 주장](https://kalamari0227.github.io/carbon_intel/#us/petitions)은 공개 결정 메모에서 확인한 주장·판단 15건과 자동 문구 검토 후보 124건을 분리합니다. 후보는 자동 단서이며 다른 국가·사건 인용도 포함할 수 있어 제출자·적용 범위·판정의 추가 확인이 필요합니다.
+- [데이터 검증](https://kalamari0227.github.io/carbon_intel/#us/audit)은 75개 PDF(2,266쪽)의 검색 범위를 표시합니다. 0건은 검토된 기록 없음이지 주장·보조금 부존재가 아닙니다. 이 검토본에는 ACCESS 로그인 전용 절차 문서가 포함되지 않습니다.
+- `docs/remedy-evidence.json`은 기존 공개 PDF 판본과 파일 지문을 대조한 원문 색인입니다. 새 공개 판본을 반영할 때 해당 판본의 공개 PDF만 사용하여 `python tools/build_remedy_evidence.py --memos <USADCVD 공개 PDF 폴더> --revision <remedies.json revision>`을 실행하고 검토 근거를 다시 확인하세요. 자동 갱신 피드와 별도로 관리됩니다.
+
 ## 자동 갱신과 검증
 
 [출처와 검증 현황](https://kalamari0227.github.io/carbon_intel/#sources)에서 자료별 확인 시각과 자동 반영 범위를 볼 수 있습니다. 매시 42분에 수집 자료를 검사하고 통과한 공개본을 교체합니다. 사이트를 열 때와 열어 둔 동안 15분마다 새 공개본을 확인합니다. 연결에 실패하면 마지막으로 읽은 자료 또는 GitHub에 저장된 검증본을 사용합니다.

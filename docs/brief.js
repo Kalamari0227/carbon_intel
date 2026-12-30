@@ -1,6 +1,6 @@
 'use strict';
 const feedUrl='https://carbon-intelligence.srv1716940.hstgr.cloud/public/updates.json';
-let ref,edition,online=false,research,remedies;
+let ref,edition,online=false,research,remedies,remedyEvidence;
 const entries=Object.entries;
 const kst=s=>s?new Date(Date.parse(s)+32400000).toISOString().slice(0,16).replace('T',' ')+' KST':'확인 전';
 const readJson=async url=>{
@@ -82,7 +82,8 @@ async function loadPublic(){
   try{
     const [data,saved]=await Promise.all([readJson('./insights.json'),readJson('./updates.json?v=9')]);
     base={ref:data,content};buildEdition(saved);
-    [research,remedies]=await Promise.all(['research','remedies'].map(name=>readJson('./'+name+'.json?v=9').catch(()=>null)));
+    [research,remedies,remedyEvidence]=await Promise.all(['research','remedies','remedy-evidence'].map(name=>readJson('./'+name+'.json?v=20261230-coverage').catch(()=>null)));
+    if(remedyEvidence?.revision!==remedies?.revision)remedyEvidence=null;
     await indexEvidence();
     counts();
     if(location.origin!=='https://kalamari0227.github.io')return;

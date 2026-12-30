@@ -26,3 +26,13 @@ test('missing values and duplicate or non-original determinations are not invent
  const bad=structuredClone(data);bad.records.find(r=>r.barcode==='4974166-02').k='결정 메모 (수정 최종)';assert.ok(!call('cvdProgramRows',bad).some(x=>x.b==='4974166-02'));
  const missing=structuredClone(data);delete missing.totals['4974166-02'];assert.equal(call('cvdProgramRows',missing).find(x=>x.b==='4974166-02').total,null);
 });
+test('peer program review includes all six CVD cases, no claimed complete totals',()=>{
+ const rows=call('cvdPeerRows',data);assert.equal(new Set(rows.map(x=>x.code)).size,6);
+ const core=rows.find(x=>x.b==='4933418-02'&&x.firm==='KG스틸');assert.equal(core.sum,0.54);assert.equal(core.items.length,4);assert.equal(core.total,null);
+ assert.ok(rows.every(x=>x.items.every(y=>y.firm===x.firm)));
+});
+test('non-selected CORE rate does not disappear from case comparison',()=>{
+ const rec=data.records.find(r=>r.id==='2026-20699');
+ const rates=call('compareRatesForRecord',rec);assert.equal(rates.length,1);assert.equal(rates[0].r,'2.22');assert.match(rates[0].n,/비선정/);
+ const old=data.records.find(r=>r.id==='2026-14026');assert.ok(call('compareRatesForRecord',old).every(x=>/비선정/.test(x.n)));
+});
