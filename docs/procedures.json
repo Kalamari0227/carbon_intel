@@ -1,0 +1,190 @@
+{
+  "events": [
+    {
+      "barcode": "4978429-01",
+      "case_number": "A-580-878",
+      "case_type": "AD",
+      "country": "KR",
+      "document_date": "2026-12-29",
+      "document_title": "Respondent Selection",
+      "document_type": "Memo",
+      "event_type": "selection",
+      "evidence_page": [
+        1,
+        6,
+        7
+      ],
+      "filed_date": "2026-12-29",
+      "filing_entity": "USDOC",
+      "first_seen_at": "2026-12-30T14:00:39+00:00",
+      "last_checked_at": "2026-12-30T14:00:39+00:00",
+      "por_end": "2026-06-30",
+      "por_start": "2025-07-01",
+      "product": "CORE",
+      "released_at": null,
+      "security_classification": "Public Version",
+      "segment_id": "A-580-878/REV/2025-07-01/2026-06-30",
+      "segment_type": "REV",
+      "selected_company": [
+        "Dongkuk Coated Metal Co., Ltd.",
+        "POSCO International Corporation"
+      ],
+      "sha256": "8d7be6a620017adf6e1658ff8acecb6141eadc1396478d4c10333508f91939e1",
+      "source_url": "https://access.trade.gov/search",
+      "superseded": false,
+      "verification_status": "verified"
+    },
+    {
+      "barcode": "4978416-01",
+      "case_number": "A-580-878",
+      "case_type": "AD",
+      "country": "KR",
+      "deadlines": [
+        {
+          "due_at": "2027-01-19T17:00:00-05:00",
+          "section": "A"
+        },
+        {
+          "due_at": "2027-02-04T17:00:00-05:00",
+          "section": "B–E · Appendix V"
+        }
+      ],
+      "document_date": "2026-12-29",
+      "document_title": "Questionnaire",
+      "document_type": "Letter",
+      "event_type": "questionnaire",
+      "evidence_page": [
+        1,
+        4,
+        6
+      ],
+      "filed_date": "2026-12-29",
+      "filing_entity": "USDOC",
+      "first_seen_at": "2026-12-30T14:00:39+00:00",
+      "last_checked_at": "2026-12-30T14:00:39+00:00",
+      "por_end": "2026-06-30",
+      "por_start": "2025-07-01",
+      "product": "CORE",
+      "recipient": "POSCO International Corporation",
+      "released_at": null,
+      "security_classification": "Public Document",
+      "segment_id": "A-580-878/REV/2025-07-01/2026-06-30",
+      "segment_type": "REV",
+      "selected_company": [],
+      "sha256": "2db424ff718371251c88afe9a42b3c44759a46e9186e94386c0622e1abc7d4e3",
+      "source_url": "https://access.trade.gov/search",
+      "superseded": false,
+      "verification_status": "verified"
+    },
+    {
+      "barcode": "4978414-01",
+      "case_number": "A-580-878",
+      "case_type": "AD",
+      "country": "KR",
+      "deadlines": [
+        {
+          "due_at": "2027-01-19T17:00:00-05:00",
+          "section": "A"
+        },
+        {
+          "due_at": "2027-02-04T17:00:00-05:00",
+          "section": "B–E · Appendix V"
+        }
+      ],
+      "document_date": "2026-12-29",
+      "document_title": "Questionnaire",
+      "document_type": "Letter",
+      "event_type": "questionnaire",
+      "evidence_page": [
+        1,
+        4,
+        6
+      ],
+      "filed_date": "2026-12-29",
+      "filing_entity": "USDOC",
+      "first_seen_at": "2026-12-30T14:00:39+00:00",
+      "last_checked_at": "2026-12-30T14:00:39+00:00",
+      "por_end": "2026-06-30",
+      "por_start": "2025-07-01",
+      "product": "CORE",
+      "recipient": "Dongkuk Coated Metal Co., Ltd.",
+      "released_at": null,
+      "security_classification": "Public Document",
+      "segment_id": "A-580-878/REV/2025-07-01/2026-06-30",
+      "segment_type": "REV",
+      "selected_company": [],
+      "sha256": "dd7bd92a37bab79665aba46a1ee9e9a5d2ac5a24c601f1aea332548bfdd592db",
+      "source_url": "https://access.trade.gov/search",
+      "superseded": false,
+      "verification_status": "verified"
+    },
+    {
+      "barcode": "4972671-01",
+      "case_number": "C-580-879",
+      "case_type": "CVD",
+      "country": "KR",
+      "document_date": "2026-12-03",
+      "document_title": "Respondent Selection",
+      "document_type": "Memo",
+      "event_type": "selection",
+      "evidence_page": [
+        1,
+        5,
+        6
+      ],
+      "filed_date": "2026-12-03",
+      "filing_entity": "USDOC",
+      "first_seen_at": "2026-12-30T14:00:39+00:00",
+      "last_checked_at": "2026-12-30T14:00:39+00:00",
+      "por_end": "2025-12-31",
+      "por_start": "2025-01-01",
+      "product": "CORE",
+      "released_at": null,
+      "security_classification": "Public Version",
+      "segment_id": "C-580-879/REV/2025-01-01/2025-12-31",
+      "segment_type": "REV",
+      "selected_company": [
+        "Dongkuk Coated Metal Co., Ltd.",
+        "KG Dongbu Steel Co., Ltd."
+      ],
+      "sha256": "a9b0d4f72236e912cb2a586c1712d022f0893f989f7c332a376f67bc4cbfcd25",
+      "source_url": "https://access.trade.gov/search",
+      "superseded": false,
+      "verification_status": "verified"
+    },
+    {
+      "barcode": "4635587-01",
+      "case_number": "C-580-879",
+      "case_type": "CVD",
+      "country": "KR",
+      "document_date": "2024-09-23",
+      "document_title": "Respondent Selection",
+      "document_type": "Memo",
+      "event_type": "selection",
+      "evidence_page": [
+        1,
+        5
+      ],
+      "filed_date": "2024-09-23",
+      "filing_entity": "USDOC",
+      "first_seen_at": "2026-12-30T14:00:39+00:00",
+      "last_checked_at": "2026-12-30T14:00:39+00:00",
+      "por_end": "2023-12-31",
+      "por_start": "2023-01-01",
+      "product": "CORE",
+      "released_at": null,
+      "security_classification": "Public Version",
+      "segment_id": "C-580-879/REV/2023-01-01/2023-12-31",
+      "segment_type": "REV",
+      "selected_company": [
+        "Hyundai Steel Company",
+        "KG Dongbu Steel Co., Ltd."
+      ],
+      "sha256": "59be93eadf59bae7d797c8b7dd2f595a83949bb11007d17ff24c7ac4c82a2384",
+      "source_url": "https://access.trade.gov/search",
+      "superseded": false,
+      "verification_status": "verified"
+    }
+  ],
+  "last_success_at": "2026-12-30T14:00:39+00:00"
+}

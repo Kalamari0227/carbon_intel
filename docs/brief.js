@@ -457,6 +457,17 @@ function usPage(root,id,params){
   const selected=rows.find(r=>r.key===id||r.n.code===id);
   const view=selected?'cases':Object.hasOwn(usViews,id)?id:'weekly';
   usNav(root,view);
+  if(view==='procedures'){
+    const slot=container('');
+    root.append(slot);
+    slot.textContent='절차 자료 확인 중…';
+    readJson('./procedures.json').catch(()=>null).then(data=>{
+      slot.replaceChildren();
+      window.showProcedures(slot,data);
+    });
+    return;
+  }
+  if(view==='weekly')root.append(navLink('조사 진행 현황 · 의무답변자 선정과 질의서 →','us/procedures'));
   reportTools(root);
   if(view==='weekly'||view==='alerts'||view==='audit')usOverview(root,view,rows);
   if(!remedies)return loadError(root);

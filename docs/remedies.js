@@ -1,6 +1,7 @@
 'use strict';
 const usSections=[
   ['영향 브리핑',{weekly:'주간 영향 브리핑'}],
+  ['조사 진행',{procedures:'절차 이벤트'}],
   ['사건·공고',{cases:'사건·심사기간별',list:'전체 목록',records:'공고·메모 통합검색'}],
   ['차수 비교',{compare:'사건별 세율 추이','compare/all':'전체 사건 비교'}],
   ['쟁점·리스크',{issues:'쟁점별 이력',risk:'차기 심사 리스크'}],
