@@ -330,3 +330,7 @@ footer{border-top:var(--line);padding:20px 0 40px;margin-top:36px}
 .cvd-cell{display:grid;gap:4px}
 .cvd-panel .scrollTable{margin:0}
 @media(max-width:700px){.cvd-metrics{grid-template-columns:1fr}.cvd-metric strong{font-size:20px}.cvd-field{flex:1 1 135px}.cvd-track svg{height:24px}.cvd-row{padding:10px}.cvd-panel{gap:12px}}
+
+.priorities .priority {grid-template-columns:54px minmax(0,1fr) 12px}
+.priorities time.rank {white-space:nowrap; font-variant-numeric:tabular-nums}
+@media(max-width:700px){.priorities .priority{grid-template-columns:47px minmax(0,1fr)}}

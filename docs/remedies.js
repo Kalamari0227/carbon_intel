@@ -1,11 +1,11 @@
 'use strict';
 const usSections=[
-  ['영향 브리핑',{weekly:'주간 영향 브리핑'}],
+  ['주간 공고',{weekly:'주간 공고 브리핑'}],
   ['조사 진행',{procedures:'절차 이벤트'}],
   ['사건·공고',{cases:'사건·심사기간별',list:'전체 목록',records:'공고·메모 통합검색'}],
   ['차수 비교',{compare:'사건별 세율 추이','compare/all':'전체 사건 비교'}],
-  ['쟁점·리스크',{issues:'쟁점별 이력',risk:'차기 심사 리스크'}],
-  ['경보·경쟁사',{alerts:'보조금 조기경보',signals:'자동 탐지 후보',peers:'경쟁사별 요율',claims:'경쟁사 대응',green:'탄소중립 설비'}],
+  ['쟁점 이력',{issues:'쟁점별 이력'}],
+  ['기업별 비교',{peers:'경쟁사별 요율',claims:'기업별 주장과 판정',green:'탄소중립 설비'}],
   ['제소·지원',{petitions:'제소업체 주장',policy:'국내 지원정책',references:'서면 인용 근거',notices:'지원사업 공고'}],
   ['법령·판례',{lex:'법령·용어',court:'판례 추적'}],
   ['분석·검증',{program:'세율 기여도',logic:'판단 변화',audit:'데이터 검증'}]
@@ -68,13 +68,11 @@ function recordDetail(box,r,dialog=false){
   if(r.poscoNames?.length)box.append(para('공고에 기재된 대상',r.poscoNames.join(' · ')));
   if(r.resc?.length)box.append(para('재심 철회 관련 표기',r.resc.join(' · ')));
   if(r.ns)box.append(para('개별 심사 비선정 기업 요율',r.ns.r+'% · '+r.ns.l));
-  recordSteps(box,r);
   if(!dialog)box.append(makeButton('상세 보기',()=>recordDialog(r),'primary'));
   box.append(link(r.barcode?'결정 메모 PDF':'관보 원문',recordUrl(r),'more'));
   addRates(box,r);
   if(r.barcode){
-    box.append(note('공개 메모 기반 AI 요약입니다. 상무부 원문과 적용 범위를 대조하세요.'));
-    for(const [label,text] of [['메모 요약',r.summary],['포스코 관련 내용',r.posco],['판단 변화',r.changes]])if(text)box.append(para(label,text));
+    box.append(note('공개 메모의 쟁점별 분류입니다. 정확한 판단과 적용 범위는 상무부 원문에서 확인하세요.'));
     if(r.outcomes?.length)box.append(usTable(['쟁점','자료','판정 분류','원문 위치'],r.outcomes.map(o=>[o.title,o.kind,o.outcome,o.locator])));
     if(r.issues.length){
       const g=group(box,'쟁점별 판단 · '+r.issues.length+'건');
@@ -341,33 +339,14 @@ function verifiedPetitions(){
 }
 function evidenceCoverage(root){
   if(!remedyEvidence)return;
-  const p=container('panel',el('h2','공개 결정 메모 분석 범위'),note('원문 텍스트 검색과 의미 검토를 구분합니다. 후보 0건은 주장이나 프로그램이 없다는 뜻이 아닙니다.'));
+  const p=container('panel',el('h2','공개 결정 메모 분석 범위'),note('원문 텍스트 검색과 의미 검토를 구분합니다. 표의 건수는 검토가 끝난 주장만 집계합니다.'));
   const documents=remedyEvidence.documents,reviewed=verifiedPetitions(),memos=new Map(remedies.records.filter(r=>r.barcode).map(r=>[r.barcode,r]));
-  p.append(container('cvd-metrics',...[['원문 텍스트 검색',documents.length+'건 / '+documents.reduce((n,x)=>n+x.pages,0)+'쪽'],['검토된 제소업체 주장',reviewed.length+'건'],['자동 문구 검토 후보',remedyEvidence.candidates.length+'건']].map(([l,v])=>container('cvd-metric',el('span',l),el('strong',v)))));
+  p.append(container('cvd-metrics',...[['원문 텍스트 검색',documents.length+'건 / '+documents.reduce((n,x)=>n+x.pages,0)+'쪽'],['검토된 제소업체 주장',reviewed.length+'건']].map(([l,v])=>container('cvd-metric',el('span',l),el('strong',v)))));
   const table=Object.keys(remedies.cases).map(code=>{
     const ds=documents.filter(d=>d.case.includes(code)),has=b=>memos.get(b)?.cases.includes(code);
-    return [internal(code+' · '+ref.products[remedies.cases[code]],'us/compare?case='+code),String(ds.length),String(ds.reduce((n,x)=>n+x.candidates,0)),String(reviewed.filter(x=>has(x.b)).length),String(new Set(remedies.rates.filter(x=>has(x.b)).map(x=>x.b)).size),String(new Set(remedies.bench.filter(x=>has(x.b)).map(x=>x.b)).size)];
-  });p.append(usTable(['사건','PDF 검색','문구 후보','검토된 주장','직접 요율 메모','기업별 부분 요율 메모'],table),note('0: 현재 검토된 해당 유형의 기록 없음. 원문 미확보·미조사·비선정·자료 미검토는 개별 문서에서 구분해야 합니다.'),internal('제소업체 주장과 후보','us/petitions','more'),internal('세율 기여도','us/program','more'));root.append(p);
+    return [internal(code+' · '+ref.products[remedies.cases[code]],'us/compare?case='+code),String(ds.length),String(reviewed.filter(x=>has(x.b)).length),String(new Set(remedies.rates.filter(x=>has(x.b)).map(x=>x.b)).size),String(new Set(remedies.bench.filter(x=>has(x.b)).map(x=>x.b)).size)];
+  });p.append(usTable(['사건','PDF 검색','검토된 주장','직접 요율 메모','기업별 부분 요율 메모'],table),note('0: 현재 검토된 해당 유형의 기록 없음. 원문 미확보·미조사·비선정·자료 미검토는 개별 문서에서 구분해야 합니다.'),internal('제소업체 주장','us/petitions','more'),internal('세율 기여도','us/program','more'));root.append(p);
 }
-function petitionCandidates(root,params){
-  if(!remedyEvidence)return;
-  const all=remedyEvidence.candidates,panel=container('panel',el('h2','공개 원문에서 찾은 제소·의견 문구'),note('자동 탐지 후보입니다. 해당 기업이 실제 제출자인지, 어느 나라·사건의 주장인지, 상무부 수용 여부는 원문과 서면을 확인해야 합니다. 인용된 다른 사건이나 복수 국가 문구도 포함될 수 있습니다.'));
-  const codes=[...new Set(all.flatMap(x=>memoBy(x.b)?.cases||[]))].sort(),parties=[...new Set(all.map(x=>x.party))].sort(),visible=container(''),count=note('');
-  let shown=20;
-  const c=picker('후보 사건',[['','전체 사건'],...codes.map(k=>[k,k+' · '+ref.products[remedies.cases[k]]])],'',reset),
-    p=picker('후보 주장자',[['','전체 주장자'],...parties.map(k=>[k,k])],'',reset);
-  function reset(){shown=20;draw();}
-  function draw(){
-    const rows=all.filter(x=>(!c.value||memoBy(x.b)?.cases.includes(c.value))&&(!p.value||x.party===p.value));count.textContent=rows.length+'개 후보 · '+Math.min(rows.length,shown)+'개 표시';
-    visible.replaceChildren(...rows.slice(0,shown).map(x=>{
-      const m=memoBy(x.b);return fold(x.party+' · '+(m?.cases.join(', ')||'')+' · '+(m?.per||m?.k||'')+' · '+x.page+'쪽',note(x.kind+' · 원문 발췌(검토 후보)'),el('p',x.excerpt),link('결정 메모 '+x.b+' · '+x.page+'쪽',recordUrl(m)+'#page='+x.page));
-    }));
-    if(rows.length>shown)visible.append(makeButton('20개 더 보기',()=>{shown+=20;draw();}));
-    if(!rows.length)visible.append(note('현재 검색 조건의 자동 문구 후보가 없습니다. 자료 미확인과 주장 없음은 다릅니다.'));
-  }
-  panel.append(container('tools',c,p),count,visible);root.append(panel);draw();
-}
-
 function remedyView(root,view,params){
   const u=remedies;
   if(view==='weekly'){
@@ -396,7 +375,7 @@ function remedyView(root,view,params){
     rows.push({key:key||view+rows.length,title,group:group||'기타',label:label||group,badge:badge||r?.d,sub:sub||(r?[product(r),r.per,r.k].filter(Boolean).join(' · '):''),text:JSON.stringify(x)+' '+(r?.cases||[]).join(' '),x});
   }
   const topic=k=>topicLabels[k]||k;
-  if(view==='issues'||view==='risk'){
+  if(view==='issues'){
     const outcomes=u.records.flatMap(m=>(m.outcomes||[]).map(v=>({...v,m})));
     const panel=fold('쟁점별 수용 여부 · '+outcomes.length+'건',note('공개 결정 메모 색인의 분류입니다. 각 판정의 적용 범위와 이유는 해당 문서에서 확인하세요.'));
     const table=container(''),kind=picker('수용 여부',[['','전체 결과'],...[...new Set(outcomes.map(o=>o.outcome))].map(k=>[k,k])],'',draw);
@@ -406,25 +385,8 @@ function remedyView(root,view,params){
       table.replaceChildren(note(rows.length+'건'),usTable(['쟁점','판정 분류','문서와 심사기간','원문 위치'],rows.map(o=>[o.title,o.outcome,docButton(o.m),o.locator])));
     }
     panel.append(container('tools',kind,code),table);draw();root.append(panel);
-    if(view==='risk'){
-      const cases=entries(u.cases).map(([k,v])=>{
-        const list=u.records.filter(r=>r.cases.includes(k)&&r.per);
-        const recent=list.find(r=>/예비|최종/.test(r.k));
-        const pending=recent&&recent.k.includes('예비')&&!list.some(r=>r.per===recent.per&&r.k.includes('최종')&&r.d>=recent.d);
-        const cases=outcomes.filter(x=>x.m.cases.includes(k)&&x.outcome==='불수용'&&x.m.k.includes('최종')&&x.m.per);
-        const repeated=[...new Set(cases.map(o=>o.title))].filter(t=>new Set(cases.filter(o=>o.title===t).map(o=>o.m.per)).size>=2);
-        return [internal(k+' · '+ref.products[v],'us/compare?case='+k),recent?docButton(recent):'판단 대기',pending?'후속 최종 판정 대조':'최신 절차 확인',repeated.join(', ')||'반복 확인 전'];
-      });
-      root.append(fold('사건별 차기 검토 · '+cases.length+'건',note('반복 항목은 서로 다른 두 심사기간 이상의 최종 메모에서 같은 제목이 불수용으로 분류된 경우에만 표시합니다.'),usTable(['사건','최근 예비·최종','후속 확인','반복 불수용 쟁점'],cases)));
-    }
   }
   if(view==='issues')for(const r of u.records.filter(r=>r.barcode))for(const i of r.issues)add({b:r.barcode,...i},i.title,product(r),i.posco?'포스코 관련':r.t);
-  if(view==='risk'||view==='alerts'){
-    for(const x of u.followups)add(x,x.name,x.company,'후속 판단 확인');
-    for(const x of u.tracks)add(x,x.name,x.company,topic(x.topic),x.events.at(-1)?.stage,x.scope);
-    if(view==='risk')for(const x of u.pairs)add(x,x.title,topic(x.topic),'선행 판단 비교',x.decision);
-  }
-  if(view==='signals')for(const x of [...u.signals,...u.hits])add(x,x.match,x.tag||x.type,x.tag||x.type);
   if(view==='peers')for(const x of u.bench)add(x,x.firm+' · '+topic(x.k),x.firm,x.status,rateText(x.rate));
   if(view==='claims')for(const x of u.ideas)add(x,x.title,x.firm,x.firm,x.outcome);
   if(view==='green')for(const x of u.carbon)add(x,x.title,'탄소중립 설비','설비 지원');
@@ -435,7 +397,7 @@ function remedyView(root,view,params){
   if(view==='logic')for(const x of u.pairs)add(x,x.title,topic(x.topic),x.decision);
   if(view==='lex')for(const [key,x] of entries(u.laws))add(x,x[1]+' · '+x[3],x[0],x[0],'',x[2]||x[4],key);
   if(view==='program')for(const x of u.rates)add(x,x.name,product(memoBy(x.b)),x.status,rateText(x.rate));
-  const descriptions={signals:'공개 메모의 문구를 찾은 후보입니다. 별도 판단이 필요합니다.',peers:'같은 제도라도 조사 기간과 기업이 다를 수 있습니다. 측정 불가는 0%가 아닙니다.',claims:'공개 결정 메모에 인용된 주장과 상무부 판단을 구분합니다.',program:'제도별 요율과 공고 총계는 각각의 근거에서 확인합니다. 누락값과 반올림 차이가 있을 수 있습니다.',notices:'공고가 특정 기업의 신청이나 실제 수혜를 의미하지 않습니다.',risk:'공개 절차와 후속 확인 문구에 따른 검토 후보입니다.',references:'공개 결정 메모에 인용된 서면의 서지정보입니다.'};
+  const descriptions={peers:'같은 제도라도 조사 기간과 기업이 다를 수 있습니다. 측정 불가는 0%가 아닙니다.',claims:'공개 결정 메모에 인용된 주장과 상무부 판단을 구분합니다.',program:'제도별 요율과 공고 총계는 각각의 근거에서 확인합니다. 누락값과 반올림 차이가 있을 수 있습니다.',notices:'공고가 특정 기업의 신청이나 실제 수혜를 의미하지 않습니다.',references:'공개 결정 메모에 인용된 서면의 서지정보입니다.'};
   const extra=container('tools',note(descriptions[view]||'공개 색인 기준 '+u.generated.slice(0,10)));
   let filtered=rows;
   const filters=[['case','사건',r=>memoBy(r.x.b)?.cases||[]],['period','심사기간',r=>[memoBy(r.x.b)?.per]],['status','판단·상태',r=>[r.x.status||r.x.outcome||r.x.decision]],['topic','세부 쟁점',r=>[r.x.topic&&topic(r.x.topic)]]];
@@ -462,11 +424,7 @@ function remedyView(root,view,params){
       for(const [date,title,desc,url] of x.events)box.append(para(date+' · '+title,desc),link('원문',url,'sourceLine'));
       for(const key of x.laws||[])if(u.laws[key])box.append(internal(u.laws[key][1]+' · '+u.laws[key][3],'us/lex?item='+encodeURIComponent(key)));
       for(const m of u.records)if(m.courts?.[x.id])memoRef(box,m.barcode,m.courts[x.id].join(', '));
-      if(x.tip)box.append(para('검토 기준',x.tip));
       if(x.note)box.append(note(x.note));return;
-    }
-    if(view==='risk'){
-      box.append(para('차기 검토 조건','같은 사건에서 조사 대상 회사와 심사기간이 달라졌는지 먼저 확인하세요. 후속 메모에서 종전 판단 근거가 유지되는지 확인하기 전에는 요율 변화를 추정하지 않습니다.'));
     }
     if(view==='program'||view==='peers'){
       const total=view==='program'&&u.totals[x.b];
@@ -477,7 +435,7 @@ function remedyView(root,view,params){
       const prior=(view==='program'?u.rates:u.bench).filter(v=>v.k===x.k&&v.firm===x.firm&&memoBy(v.b).cases.some(c=>memoBy(x.b).cases.includes(c)));
       if(prior.length>1)box.append(usTable(['심사기간','단계','요율','상태'],prior.map(v=>[memoBy(v.b).per||'미확인',docButton(memoBy(v.b),memoBy(v.b).k),rateText(v.rate),v.status])));
     }
-    for(const [field,label] of [['scope','대상 범위'],['company','대상'],['party','제소업체'],['claim','주장'],['evidence','제출 근거'],['position','쟁점 검토'],['outcome','판단 결과'],['result','상무부 판단'],['decision',view==='logic'?'변화':'상무부 판단'],['why','판단 근거 비교'],['desc','확인 내용'],['summary','공고 요약'],['question','검토 질문'],['docs','대조 자료'],['check','추가 확인'],['period','공고상 기간'],['note','유의사항']])if(x[field])box.append(para(label,x[field]));
+    for(const [field,label] of [['scope','대상 범위'],['company','대상'],['party','제소업체'],['claim','주장'],['evidence','제출 근거'],['position','쟁점 검토'],['outcome','판단 결과'],['result','상무부 판단'],['decision',view==='logic'?'변화':'상무부 판단'],['why','판단 근거 비교'],['desc','확인 내용'],['summary','공고 요약'],['period','공고상 기간'],['note','유의사항']])if(x[field])box.append(para(label,x[field]));
     if(x.events)for(const event of x.events){box.append(para(event.stage,event.desc));memoRef(box,event.b,event.p);}
     if(x.b)memoRef(box,x.b,x.p,x.b2?null:x.p2);
     if(x.b2)memoRef(box,x.b2,x.p2);
@@ -490,7 +448,6 @@ function remedyView(root,view,params){
       }
     }
   }});
-  if(view==='petitions')petitionCandidates(root,params);
 }
 function caseRounds(root,code){
   const periods=remedies.periods?.[code]||{};
@@ -520,26 +477,6 @@ function caseRounds(root,code){
     panel.append(detail);
   }
   root.append(panel);
-}
-function recordSteps(box,r){
-  const key='carbon-check-'+(r.digest||r.id);
-  const states=['대상 품목과 사건번호 대조','심사기간과 적용일 확인','기업별 세율과 정정 여부 확인','후속 결정과 판례 검토'];
-  const detail=el('details','','inlineDetail'),summary=el('summary'),msg=note('이 브라우저에만 저장합니다.');
-  detail.append(summary,msg);
-  let flags=0;
-  try{flags=Number(localStorage.getItem(key))&15;}catch{}
-  function status(){summary.textContent='검토표 · '+states.filter((v,i)=>flags&(1<<i)).length+' / 4';}
-  function write(v){
-    flags=v;status();
-    try{if(v)localStorage.setItem(key,String(v));else localStorage.removeItem(key);}catch{msg.textContent='현재 화면에서만 유지합니다.';}
-  }
-  states.forEach((name,i)=>{
-    const input=el('input'),label=el('label','','reviewStep');input.type='checkbox';input.checked=!!(flags&(1<<i));
-    input.onchange=()=>write(input.checked?flags|(1<<i):flags&~(1<<i));
-    label.append(input,name);detail.append(label);
-  });
-  detail.append(makeButton('검토표 초기화',()=>{write(0);for(const el of detail.querySelectorAll('input'))el.checked=false;}));
-  status();box.append(detail);
 }
 function csvFile(records){
   const clean=value=>{

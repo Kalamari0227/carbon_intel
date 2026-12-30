@@ -1,16 +1,5 @@
 'use strict';
-const citationIndex=new Map();
-const roles={focus:'AI 핵심 근거',draft:'AI 대조 근거',input:'AI 입력',other:'참고'};
 const publicNames=()=>({...agencies,...research?.sectors.sources,lex:'EUR-Lex',hys:'EU 집행위',usadcvd:'미국 연방관보'});
-function validCitation(r){
-  if(!r||!Object.hasOwn(roles,r.role)||typeof r.changed!=='boolean'||typeof r.code!=='string')return false;
-  if(r.src==='lex')return /^(?:3[0-9]{4}[RLD][0-9]{4,5}|5[0-9]{4}XC[0-9]{5}|2[0-9]{4}A[0-9]{5}|5[0-9]{4}(?:PC|DC)[0-9]{4})$/.test(r.code);
-  if(r.src==='hys')return /^[0-9]{4,6}$/.test(r.code);
-  if(r.src==='usadcvd')return /^20[0-9]{2}-[0-9]{4,6}$/.test(r.code);
-  if(r.src==='kotra'&&/^[1-9][0-9]{0,8}$/.test(r.code))return true;
-  return ['kba','eurofer','worldsteel','iea','kotra','kita','rs','acea','wind','eudca'].includes(r.src)&&/^[a-f0-9]{16}$/.test(r.code);
-}
-const dayOf=params=>edition.days.find(d=>d.day===params.get('day'))||edition.days[0];
 function loadError(root){
   root.append(container('panel',el('p','추가 자료를 불러오지 못했습니다. 연결을 확인하세요.'),makeButton('다시 읽기',()=>location.reload())));
 }
@@ -31,119 +20,16 @@ function reportTools(root){
   const message=el('small');message.setAttribute('role','status');
   by('actions').append(copy,makeButton('인쇄',()=>window.print()),makeButton('다시 읽기',()=>location.reload()),message);
 }
-async function indexEvidence(){
-  if(!globalThis.crypto?.subtle)return;
-  const data=[...content.trade,...content.industry,...(research?.sectors.items||[])];
-  await Promise.all(data.map(async d=>{
-    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(d.url));
-    const key=Array.from(new Uint8Array(bytes,0,8),n=>n.toString(16).padStart(2,'0')).join('');
-    citationIndex.set(d.source+':'+key,d);
-  }));
-}
-function evidence(r){
-  const {src,code}=r;
-  const item=citationIndex.get(src+':'+code);
-  if(item)return {title:item.title,url:item.url,date:item.day||item.published};
-  if(src==='lex'||src==='hys'){
-    const d=content.policies.flatMap(p=>p.docs).find(v=>v.id===code);
-    return {title:(d?.label||reviewedTitles[code]||'공식 문서')+' · '+code,url:d?.url||docUrl(code)};
+function evidencePage(root){
+  const rows=[];
+  function append(group,title,url,date,code){
+    rows.push({key:String(rows.length),title,group,label:group,badge:date,sub:code||'',url,text:code||''});
   }
-  if(src==='kotra'&&/^\d{1,9}$/.test(code))return {title:'KOTRA 브뤼셀 브리핑 '+(r.part?r.part+'호 ':'')+'· 협회 게시물 '+code,url:'https://www.koebag.org/?kboard_content_redirect='+code};
-  if(src==='usadcvd'){
-    const n=edition.notices.find(v=>v.code===code&&v.checked&&(!r.part||v.product===r.part));
-    if(n)return {title:ref.products[n.product]+' · '+n.stage+' · '+code,url:usUrl(n),date:n.day};
-  }
-  return {title:'원문 연결 대기'};
-}
-function dailyNav(root,tab,params){
-  const day=dayOf(params),suffix='?day='+day.day;
-  const routes=[['brief/daily','우선 대응'],['analysis','주제별 분석'],['company','포스코 공개자료'],['evidence/used','자료별 근거']];
-  const route=routes.find(x=>x[0].split('/')[0]===tab)[0];
-  if(tab==='company')by('actions').append(picker('공시 관련 분석 회차',edition.days.map(v=>[v.day,v.day]),day.day,v=>location.hash='company?day='+v));
-  fullReport(day);
-  root.append(choicesBar('일일 분석',routes.map(([k,v])=>[k+suffix,v]),route+suffix));
-}
-function draftFor(d,key){
-  const r=research?.drafts[d.day]?.[key];
-  return r&&r.choice===d.choices[key]&&JSON.stringify(r.support)===JSON.stringify(d.support?.[key])?r.text:null;
-}
-function titleRow(day,key){
-  const t=ref.topics[key],choice=day.choices[key],draft=draftFor(day,key);
-  const [q,risk,gain,act]=draft||[t.question,t.risk,t.opportunity,t.action];
-  const [condition,check]=t.options[choice]||[t.channel,t.action];
-  return [['대조 질문',q],['영향 조건',condition],['위험',risk],['기회',gain],['대응 방안',act],['추가 확인',check]];
-}
-function fullReport(day){
-  by('actions').append(makeButton('전체 보고서 저장 ↓',()=>htmlReport(day),'primary'),makeButton('전체 TXT ↓',()=>{
-    const lines=[day.day+' POSCO 일일 영향 분석','공개 자료 기반 검토 가설 · 공시 지표는 현재 공개본 기준'];
-    for(const key of new Set([...day.picks,...Object.keys(ref.topics)])){
-      const t=ref.topics[key];
-      lines.push('',t.title+' · '+(draftFor(day,key)?'AI 작성 가설':'검토 기준'),...titleRow(day,key).map(x=>x.join(' · ')));
-      for(const k of t.metrics){const m=ref.metrics[k];lines.push([m.scope,m.period,m.label,m.value,ref.sources[m.doc].url].join(' · '));}
-      for(const r of day.support?.[key]?.rows||[]){const f=evidence(r);lines.push([roles[r.role],f.title,f.url].filter(Boolean).join(' · '));}
-    }
-    download('POSCO-'+day.day,lines);
-  }),makeButton('다시 읽기',()=>location.reload()));
-}
-function priorityDetail(box,d,key){
-  const open=el('details','','inlineDetail');
-  open.append(el('summary','영향 조건과 대응 제안'),note(draftFor(d,key)?'AI 작성 · 가상의 거래 조건에 대한 분석입니다.':'사전 검토 기준'));
-  for(const [label,text] of titleRow(d,key).filter((_,i)=>[1,2,4].includes(i)))open.append(para(label,text));
-  if(research?.roles[key])open.append(note('담당 제안 · '+research.roles[key][0]+' · '+ref.topics[key].when));
-  const metric=d.support?.[key]?.metric;
-  if(metric)open.append(metricLink(metric));
-  box.append(open);
-}
-function analysisText(box,day,key){
-  const draft=draftFor(day,key),role=research?.roles[key];
-  if(draft){
-    const section=group(box,'POSCO 영향 가설과 대응 제안');
-    section.append(note('AI 작성 · '+day.day+' · 공개 자료에 기초한 가정입니다. 실제 계약과 판매 실적은 별도 확인이 필요합니다.'));
-    for(const [title,text] of titleRow(day,key))section.append(para(title,text));
-  }else box.append(note('이 회차에는 공개 검증을 마친 AI 서술문이 없습니다. 아래는 주제별 검토 기준입니다.'));
-  if(role)facts(box,[['담당 제안',role[0]],['검토 시점',ref.topics[key].when],['산출물',role[1]]]);
-  const metric=day.support?.[key]?.metric;
-  if(metric)group(box,'AI 중점 공시 지표').append(metricLink(metric));
-}
-function supportList(box,day,key){
-  const data=day.support?.[key]?.rows;
-  if(!data)return;
-  const list=group(box,'회차별 분석 근거 · '+data.length+'건');
-  for(const r of [...data].sort((a,b)=>Object.keys(roles).indexOf(a.role)-Object.keys(roles).indexOf(b.role))){
-    const d=evidence(r);
-    list.append(note([roles[r.role],publicNames()[r.src],d.date,r.changed?'신규·변경':''].filter(Boolean).join(' · ')),d.url?link(d.title,d.url,'sourceLine'):note(d.title));
-  }
-}
-function topicMatch(d,k,state){
-  if(state==='changed')return d.support?.[k]?.rows.some(r=>r.changed);
-  if(state==='due')return allEvents().some(e=>e.policy.id===k&&offset(e)<=30);
-  if(state==='ready')return !!draftFor(d,k);
-  if(state==='waiting')return !draftFor(d,k);
-  return true;
-}
-function topicFilter(day,params){
-  return picker('분석 상태',[['','전체 주제'],['changed','근거 신규·변경'],['due','30일 내 일정'],['ready','AI 분석문 공개'],['waiting','검토 기준만 보기']],params.get('state')||'',v=>location.hash='analysis?day='+day.day+'&state='+v);
-}
-function evidencePage(root,params){
-  if(!location.hash.startsWith('#evidence/used')&&dayOf(params).screen)return screenedPage(root,params);
-  const day=dayOf(params),items=new Map(),filter=params.get('show')||'all';
-  for(const [key,s] of entries(day.support||{}))for(const r of s.rows){
-    const d=evidence(r),id=d.url||r.src+r.code;
-    if(!items.has(id))items.set(id,{...d,src:r.src,used:[]});
-    items.get(id).used.push({key,...r});
-  }
-  if(!location.hash.startsWith('#evidence/used'))for(const d of [...content.trade,...content.industry,...research.sectors.items,...content.policies.flatMap(p=>p.docs),...edition.notices.map(n=>({url:usUrl(n),title:n.code+' · '+ref.products[n.product]+' '+n.stage,source:'usadcvd',day:n.day}))]){
-    if(!items.has(d.url))items.set(d.url,{title:d.title||d.label,url:d.url,date:d.day||d.published,src:d.source||(/^\d+$/.test(d.id)?'hys':'lex'),used:[]});
-  }
-  const rows=[...items.values()].filter(d=>filter==='all'||d.used.some(u=>filter==='changed'?u.changed:u.role===filter)).map((d,i)=>({key:String(i),label:publicNames()[d.src],group:publicNames()[d.src],title:d.title,sub:d.used.length?'연결 주제 '+d.used.length+'개':'공개 자료실',badge:d.date,text:d.used.map(u=>ref.topics[u.key].title).join(' '),d}));
-  const path=location.hash.split('?')[0].slice(1);
-  const select=picker('근거 구분',[['all','전체 자료'],['focus','AI 핵심 근거'],['draft','AI 대조 근거'],['input','AI 입력'],['changed','신규·변경']],filter,v=>location.hash=path+'?day='+day.day+'&show='+v);
-  const dates=picker('근거 기준일',edition.days.map(d=>[d.day,d.day]),day.day,v=>location.hash=path+'?day='+v+'&show='+filter);
-  explorer(root,{rows,title:'자료별 근거',placeholder:'기관명·자료명·연결 주제 검색',choices:groups(rows,'모든 기관'),extra:container('tools',dates,select,navLink('수집한 자료 전체','evidence?day='+day.day)),route:()=>path+'?day='+day.day+'&show='+filter,memoryKey:path+filter,detail(box,{d}){
-    box.append(pill(publicNames()[d.src]),el('h2',d.title));
-    if(d.url)box.append(link('원문 확인',d.url,'primary'));
-    for(const u of d.used)box.append(internal(roles[u.role]+' · '+ref.topics[u.key].title+(u.changed?' · 변경':''),'analysis/'+u.key+'?day='+day.day));
-  }});
+  for(const p of content.policies)for(const doc of p.docs)append('EU 정책',doc.label,doc.url,doc.status,doc.id);
+  for(const n of edition.notices)append('미국 연방관보',ref.products[n.product]+' · '+n.stage,usUrl(n),n.day,n.code+' '+n.cases.join(' '));
+  for(const x of [...content.trade,...content.industry,...research.sectors.items])append(publicNames()[x.source]||x.source,x.title,x.url,x.day||x.published,x.keyword);
+  explorer(root,{rows,id:location.hash.split('/')[1],title:'발행기관 원문',placeholder:'제목·기관·문서번호',choices:groups(rows,'모든 기관'),route:r=>'evidence/'+r.key,
+    detail(box,r){box.append(pill(r.group),el('h2',r.title),note([r.badge,r.sub].filter(Boolean).join(' · ')),link('발행기관에서 열기',r.url,'primary'));}});
 }
 function weeklyAnalysis(root,params){
   reportTools(root);
@@ -153,19 +39,10 @@ function weeklyAnalysis(root,params){
   analysisLinks(root,rows);
 }
 function analysisLinks(root,keys){
-  const pane=container('panel',el('h3','먼저 확인할 대응 과제'));
   const topics=[...new Set(keys.map(mapTopic))].filter(k=>ref.topics[k]);
-  for(const k of topics.slice(0,3))pane.append(internal(ref.topics[k].title+' · '+ref.topics[k].action,'analysis/'+k));
-  if(!topics.length)pane.append(note('현재 분류에서 연결된 대응 과제가 없습니다.'));
-  const sector=group(pane,'중점산업별 영향');
-  for(const [name,list] of [['자동차',['iaa','cars','vehicles','elv','automotive']],['풍력',['wind','wind-orders','steel']],['데이터센터',['data','power','construction']]]){
-    const matched=topics.filter(k=>list.includes(k));
-    if(!matched.length)continue;
-    const detail=el('details');detail.append(el('summary',name+' · '+matched.length+'개 주제'));
-    for(const k of matched){const t=ref.topics[k];detail.append(internal(t.title,'analysis/'+k),para('위험',t.risk),para('기회',t.opportunity));}
-    sector.append(detail);
-  }
-  if(!sector.querySelector('details'))sector.remove();
+  if(!topics.length)return;
+  const pane=container('panel',el('h3','관련 산업 지표'));
+  for(const k of topics)pane.append(internal(ref.topics[k].title,'analysis/'+k));
   root.querySelector('.reporttop')?.after(pane);
 }
 function issueAnalysis(root,params){
@@ -197,7 +74,7 @@ function sectorPage(root,id,params){
     if(d.source==='acea')box.append(note('등록 증감률과 차종 점유율은 서로 다른 지표입니다. 강재 수요 증감률로 해석할 수 없습니다.'));
     for(const k of d.policies)if(lookup(k))box.append(internal(s.policies[k],'policies/'+k));
     const k={rs:'cert',acea:'automotive',wind:'wind-orders',eudca:'construction'}[d.source];
-    box.append(internal(ref.topics[k].title+' 영향 분석','analysis/'+k));
+    box.append(internal(ref.topics[k].title+' 관련 지표','analysis/'+k));
     if(['passenger','commercial'].includes(d.kind)){
       const period=d.indicators['집계 기간']||'';
       const prev=s.items.find(v=>v.kind===d.kind&&v.indicators['집계 기간']===period.replace(/^20\d\d/,y=>String(Number(y)-1))&&period&&v!==d);
@@ -230,12 +107,12 @@ function directoryPage(root){
   root.append(container('tools',query,only),status,list);show();
 }
 function eventsPage(root,id,params){
-  const options={index:'사건별 근거',pending:'연결 검토',timeline:'공식 사건',related:'연결 참고자료',market:'사업기회 비교',tender:'입찰 배점',law:'현행법과 개정안',buyers:'완성차사 구매',decision:'POSCO 판단'};
+  const options={index:'사건별 근거',timeline:'공식 사건',related:'연결 참고자료',market:'조달 사례 비교',tender:'입찰 배점',law:'현행법과 개정안',buyers:'완성차사 구매'};
   const view=Object.hasOwn(options,id)?id:'index';
   const route='events/'+view;
   root.append(choicesBar('사건 분석',entries(options).map(([k,v])=>['events/'+k,v]),route));
   reportTools(root);
-  if(['index','pending'].includes(view))return incidentsPage(root,view,params);
+  if(view==='index')return incidentsPage(root,view,params);
   if(['timeline','related'].includes(view)){
     const events=content.policies.flatMap(p=>[...p.history,...p.events].map(e=>({p,e})));
     const rows=view==='timeline'?events.sort((a,b)=>b.e.day.localeCompare(a.e.day)).map(({e,p},i)=>({key:'event'+i,title:e.title||e.label||p.title,group:p.title,label:labels[e.kind]||e.kind,sub:p.title,badge:e.day,text:p.sector+' '+e.url,p,e})):
@@ -248,7 +125,7 @@ function eventsPage(root,id,params){
       }else{
         if(r.e.url)box.append(link('공식 근거',r.e.url,'sourceLine'));
         if(r.e.at)box.append(note('브뤼셀 '+r.e.at+' · 한국 '+r.e.korea));
-        box.append(internal('입법 이력과 적용 일정','policies/'+r.p.id),internal('위험·기회 및 대응 가설','analysis/'+r.p.id));
+        box.append(internal('입법 이력과 적용 일정','policies/'+r.p.id),internal('관련 공개 지표','analysis/'+r.p.id));
         for(const d of content.trade.filter(d=>d.policies.includes(r.p.id)).slice(0,8))box.append(internal(d.title,'trade/'+d.id));
       }
     }});return;
@@ -258,13 +135,13 @@ function eventsPage(root,id,params){
   const cite=(box,refs)=>{for(const k of refs)box.append(link(...a.sources[k],'sourceLine'));};
   if(view==='market'){
     const market=a.market;
-    root.append(container('panel',el('h3',a.decision),el('p',a.summary)));
-    const rows=[...market.tenders,...market.buyers,market.policy].map((d,i)=>({key:'market'+i,title:d.buyer,sub:d.part,group:d.country||d.supplier||'EU 정책',label:d.stage,badge:d.date||d.supplier,text:[d.country,d.grade,d.fact,d.focus,d.winner,d.next].join(' '),d}));
+    root.append(container('panel',el('h3','발주 조건과 공급 사례'),el('p',a.summary)));
+    const rows=[...market.tenders,...market.buyers,market.policy].map((d,i)=>({key:'market'+i,title:d.buyer,sub:d.part,group:d.country||d.supplier||'EU 정책',label:d.stage,badge:d.date||d.supplier,text:[d.country,d.grade,d.fact,d.winner].join(' '),d}));
     explorer(root,{rows,id:params.get('item'),title:'자동차 조달 분석',memoryKey:route,placeholder:'발주처, 공급사, 강종 검색',choices:groups(rows,'국가·공급사 전체'),route:r=>route+'?item='+r.key,detail(box,{d}){
       box.append(pill(d.stage),el('h2',d.buyer),el('p',d.part));
-      facts(box,[['공고일',d.date],['공급사',d.supplier],['강종',d.grade],['평가',d.score],['낙찰',d.winner],['비교 후보',d.candidate]]);
+      facts(box,[['공고일',d.date],['공급사',d.supplier],['강종',d.grade],['평가',d.score],['낙찰',d.winner]]);
       box.append(para('확인한 사실',d.fact));if(d.boundary)box.append(para('비교 범위',d.boundary));
-      box.append(para('확인할 사항',d.next),note(d.at));cite(box,d.refs);
+      box.append(note(d.at));cite(box,d.refs);
     }});return;
   }
   if(view==='tender'){
@@ -284,7 +161,7 @@ function extendedSearch(add){
     for(const [i,r] of [...research.auto.market.tenders,...research.auto.market.buyers].entries())add('자동차 조달',r.buyer+' · '+r.part,'events/market?item=market'+i,r.fact);
   }
   if(remedies){
-    for(const r of remedies.records.filter(x=>x.barcode))add('결정 메모',r.d+' · '+r.title,'us/records?item='+r.id,[r.barcode,r.per,...r.cases,r.summary,...r.issues.map(i=>i.title)].join(' '));
+    for(const r of remedies.records.filter(x=>x.barcode))add('결정 메모',r.d+' · '+r.title,'us/records?item='+r.id,[r.barcode,r.per,...r.cases,...r.issues.map(i=>i.title)].join(' '));
     for(const [k,v] of entries(remedies.laws))add('법령·용어',v[1]+' · '+v[3],'us/lex?item='+encodeURIComponent(k),v.slice(0,5).join(' '));
     for(const [i,r] of remedies.court.entries())add('판례',r.id+' · '+r.title,'us/court?item=court'+i,r.result);
   }
@@ -329,7 +206,7 @@ function imagePanel(root,r){
           for(const k of new Set([...keys,...r.topics])){
             const pages=data.topics[k],label=pages?r.topics.includes(k)?'공통':'사진에서만 감지':'배포본에서만 확인';
             out.append(el('p',euName(k)+' · '+label+(pages?' · 사진 '+pages.join(', ')+'번':'')));
-            if(r.topics.includes(k)&&ref.topics[mapTopic(k)])out.append(internal('공개 근거와 대응 제안','analysis/'+mapTopic(k)));
+            if(r.topics.includes(k)&&ref.topics[mapTopic(k)])out.append(internal('공개 근거와 지표','analysis/'+mapTopic(k)));
           }
         };
         const review=()=>{render();saveTopics(out,data);};

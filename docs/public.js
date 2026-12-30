@@ -159,7 +159,7 @@ function tradeDetail(d,box) {
 }
 function policyDetail(p,box) {
   const main=p.docs.find(d=>d.id===p.focus);
-  box.append(internal('이 정책의 철강산업 영향 분석 →','analysis/'+p.id,'more'));
+  box.append(internal('이 정책의 산업별 지표 →','analysis/'+p.id,'more'));
   box.append(note('대표 문서 · '+main.label+' · '+(main.checked?(main.delayed?'조회 지연 · ':'')+kst(main.checked):content.asof.slice(0,10))),
     note('입법 이력과 조문별 법령 일정은 '+content.asof.slice(0,10)+' 검토 기준입니다. 최신 개정본과 적용 예외를 확인하세요.'));
   if(main.status==='정책 발표')box.append(el('p','정책 방향을 밝힌 발표문입니다. 시행일은 후속 입법에서 확인하세요.','note'));
@@ -387,11 +387,11 @@ function setupFilters(params){
 const pages={
   library:['자료실','통합 자료실','통상과 철강·에너지 자료를 함께 검색하거나 정책별 공식 근거를 펼쳐보세요.'],
   events:['분석','사건 분석','공식 문서별 절차를 추적하고 자동차 공공조달 사례와 구매 기준을 비교하세요.'],
-  evidence:['자료실','수집한 자료','수집 경로와 AI 분석에 사용된 근거를 원문에 연결합니다.'],
+  evidence:['자료실','공식 원문','발행기관, 문서번호와 날짜를 기준으로 원문을 찾을 수 있습니다.'],
   directory:['정보원 관리','정보원 및 구독','공식 정보원에서 발행 자료와 구독 방법을 확인하세요. 관심 표시는 이 브라우저에만 저장됩니다.'],
   sectors:['자료실','수요산업·인증','자동차 등록, 풍력, 데이터센터와 철강 인증을 기관과 날짜별로 확인하세요.'],
-  brief:['분석','POSCO 일일 영향 분석','철강산업에 영향을 주는 쟁점과 주요국의 정책 일정을 확인하세요.'],
-  analysis:['분석','영향 분석','주제별로 공개 지표와 위험·기회 가설, 대응 제안을 비교하세요.'],
+  brief:['분석','철강·탄소 산업 브리핑','철강산업에 영향을 주는 쟁점과 주요국의 정책 일정을 확인하세요.'],
+  analysis:['분석','산업별 지표','32개 주제별로 공시 수치와 공식 문서, 관련 시장 자료를 비교하세요.'],
   company:['분석','포스코 공시','사업보고서와 실적 발표, 지속가능경영보고서의 수치를 법인과 기간별로 확인하세요.'],
   us:['분석','미국 AD/CVD','한국산 철강의 반덤핑·상계관세 공고와 같은 사건의 진행 이력을 살펴보세요.'],
   search:['자료실','통합검색','제목과 본문 단서, 문서 번호, 사건번호를 함께 검색합니다.'],
@@ -456,7 +456,7 @@ function navigation(){
 }
 function heading(id){
   const [section,title,desc]=pages[mode];
-  by('section').textContent=section;by('current').textContent=mode==='brief'?'POSCO 일일 분석':title;
+  by('section').textContent=section;by('current').textContent=mode==='brief'?'산업 브리핑':title;
   by('intro').textContent=desc;by('title').textContent=title;by('actions').replaceChildren();
   document.title=title+' · Carbon Intelligence';
   by('notice').close();by('notice').querySelector('article').replaceChildren();
@@ -464,9 +464,9 @@ function heading(id){
   const weekly=mode==='brief'&&['weekly','kotra'].includes(id);
   by('tab-'+(weekly?'weekly':mode)).setAttribute('aria-current','page');
   if(weekly){
-    by('title').textContent=by('current').textContent='EU 영향 브리핑';
+    by('title').textContent=by('current').textContent='EU 주간 비교';
     by('intro').textContent='EU 공식 자료의 주간 변화와 KOTRA 발간호별 비교를 확인합니다.';
-    document.title='EU 영향 브리핑 · Carbon Intelligence';
+    document.title='EU 주간 비교 · Carbon Intelligence';
   }
   if(mode==='us'){
     toggleSub(true);

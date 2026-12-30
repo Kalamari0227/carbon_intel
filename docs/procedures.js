@@ -1,4 +1,4 @@
-// Shared by the static dashboard and the authenticated reader. Never use feed URLs.
+// Public view accepts only reviewed procedural documents.
 (() => {
   'use strict';
   const node = (tag, text, cls) => {
@@ -8,11 +8,7 @@
     return item;
   };
   const time = value => value ? new Date(Date.parse(value) + 32400000).toISOString().slice(0,16).replace('T',' ')+' KST' : '기록 없음';
-  const status = {ok:'정상 반영', filtered:'필터 제외', failed:'수집 실패', reauth:'재로그인 필요',
-    restricted:'접근 제한', unreleased:'미공개 확인', outside_scope:'검색 범위 밖', unconfirmed:'미확인'};
-  const type = {selection:'의무답변자 선정', questionnaire:'질의서', selection_comment:'선정 의견',
-    deadline:'기한 변경·안내', deadline_request:'기한 변경 요청', cbp:'CBP 자료 공개', cbp_comment:'CBP 의견',
-    response:'답변', brief:'의견서', remand:'환송'};
+  const type = {selection:'의무답변자 선정', questionnaire:'질의서'};
   function source(r) {
     const details = node('details');
     details.append(node('summary','근거 보기 · '+r.barcode+' · '+r.evidence_page.join('·')+'쪽'));
@@ -31,7 +27,6 @@
     const r=rows[0], box=node(history?'details':'article',null,'proc-group');
     const title=r.case_type+' · '+r.case_number+'　POR '+r.por_start+' – '+r.por_end;
     box.append(node(history?'summary':'h3',(history?'이전 재심 · ':'')+title));
-    const pending=rows.filter(x=>x.verification_status==='candidate');
     for(const e of rows.filter(x=>x.verification_status==='verified')) {
       const item=node('div',null,'proc-event');
       item.append(node('small',e.filed_date+' 접수　'+type[e.event_type]+(e.event_type==='questionnaire'?' 발송 · 최초 기한':'')+(e.superseded?' · 대체됨':' · 원문 확인')));
@@ -45,13 +40,6 @@
       item.append(source(e));
       box.append(item);
     }
-    if(pending.length){
-      const queue=node('details',null,'proc-pending');
-      queue.append(node('summary','원문 검토 대기 '+pending.length+'건 · 제목 기준'));
-      for(const x of pending)queue.append(node('p',[x.filed_date,x.barcode,type[x.event_type]+' 후보',x.document_title,x.filing_entity,
-        x.supersedes?'대체 여부 확인 '+x.supersedes:''].filter(Boolean).join(' · ')));
-      box.append(queue);
-    }
     return box;
   }
   window.showProcedures=(root,data)=>{
@@ -62,12 +50,9 @@
       panel.append(node('p','절차 자료를 읽지 못했습니다. 다시 열어 주세요.'));
       return;
     }
-    const run=data.run;
-    const label=run?(status[run.status]+' · '+time(run.checked)+(run.total?' · 목록 '+run.total+'건 중 필터 제외 '+run.excluded+'건':'')):'';
     panel.append(node('p','ACCESS 수동 확인 · 마지막 반영 성공 '+time(data.last_success_at)+' · 관보 자동 갱신과 별도','proc-note'));
-    if(label)panel.append(node('p',label,run.status==='ok'?'proc-note':'proc-warning'));
     const rows=data.events.filter(r=>r.segment_type==='REV' && ['Public Document','Public Version'].includes(r.security_classification)
-      && (r.verification_status==='verified' || (run && r.verification_status==='candidate')));
+      && r.verification_status==='verified');
     if(!rows.length){panel.append(node('p','표시할 절차 기록이 없습니다.'));return;}
     const newest=new Map();
     for(const r of rows)if(!newest.has(r.case_number)||r.por_end>newest.get(r.case_number))newest.set(r.case_number,r.por_end);
@@ -91,8 +76,6 @@
       let total=0;
       alert.replaceChildren();
       const active=rows.filter(r=>(!filter.value||r.case_number===filter.value)&&!r.superseded&&newest.get(r.case_number)===r.por_end);
-      const focus=active.filter(r=>r.verification_status==='candidate'&&(r.event_type==='selection'||r.supersedes));
-      if(focus.length)alert.append(node('p','우선 검토 · 선정 또는 정정 후보 '+focus.map(r=>r.barcode).join(', ')));
       const due=active.flatMap(r=>(r.deadlines||[]).map(d=>({...d,code:r.case_number})))
         .filter(d=>Date.parse(d.due_at)>Date.now()).sort((a,b)=>Date.parse(a.due_at)-Date.parse(b.due_at))[0];
       if(due)alert.append(node('strong',due.code+' · 질의서 최초 기한 · '+due.section+'　'+time(due.due_at)),
