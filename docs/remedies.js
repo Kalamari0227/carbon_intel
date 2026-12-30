@@ -149,6 +149,123 @@ function compareView(root,all,params){
   }
   box.append(usTable(['사건','심사기간','단계','공고상 대상','세율','공고일'],rows));root.append(box);
 }
+
+// Reviewed POSCO CVD program rates, not company-wide rates or a reconstruction of missing items.
+const cvdGroups={mtar:['전력 판매 · MTAR','#265aa9'],ltar:['전력 구매 · LTAR','#169789'],kets:['배출권 · K-ETS','#9165bd'],tax:['세제','#d9982e'],loan:['대출','#548aaf'],other:['기타','#8392a4']};
+const cvdModes={f:'최종 간 비교',p:'예비 간 비교',stage:'예비 → 최종',cross:'품목별 · 최종',crossp:'품목별 · 예비'};
+const cvdShort={'C-580-884':'열연','C-580-882':'냉연','C-580-888':'후판'};
+const cvdRound=n=>Math.round((n+Number.EPSILON)*100)/100;
+const cvdGroup=k=>['ltar','mtar','kets'].includes(k)?k:/^(rsta|rslta|fta|quota|merger|vat)/i.test(k)?'tax':/loan|exportGrowth/.test(k)?'loan':'other';
+function cvdProgramRows(data){
+  const byMemo=new Map();
+  for(const x of data.rates||[]){
+    if(!byMemo.has(x.b))byMemo.set(x.b,[]);
+    byMemo.get(x.b).push(x);
+  }
+  const rows=[];
+  for(const m of data.records){
+    if(!m.barcode||!/^\d{4}$/.test(m.per)||m.cases.length!==1||!m.cases[0].startsWith('C-')||!/^결정 메모 \((예비|최종)\)$/.test(m.k))continue;
+    const items=byMemo.get(m.barcode);
+    if(!items?.length)continue;
+    const valid=x=>Number.isFinite(x.rate)&&x.rate>=0&&(!x.firm||/^(POSCO|포스코)$/i.test(x.firm));
+    const numeric=items.filter(valid),unique=new Set(items.map(x=>x.k)).size===items.length;
+    const groups=Object.fromEntries(Object.keys(cvdGroups).map(k=>{
+      const vals=numeric.filter(x=>cvdGroup(x.k)===k);
+      return [k,unique&&vals.length?cvdRound(vals.reduce((a,x)=>a+x.rate,0)):null];
+    }));
+    const sum=unique&&numeric.length?cvdRound(numeric.reduce((a,x)=>a+x.rate,0)):null;
+    const t=data.totals?.[m.barcode],total=Number.isFinite(t?.total)&&t.total>=0?t.total:null;
+    rows.push({b:m.barcode,code:m.cases[0],year:m.per,stage:m.k.includes('예비')?'p':'f',date:m.d,items,groups,sum,total,
+      gap:sum!==null&&total!==null?cvdRound(total-sum):null,unknown:items.length-numeric.length,duplicate:!unique});
+  }
+  // An ambiguous original determination must not be treated as two comparable rows.
+  return rows.filter(r=>rows.filter(x=>x.code===r.code&&x.year===r.year&&x.stage===r.stage).length===1)
+    .sort((a,b)=>a.year.localeCompare(b.year)||b.stage.localeCompare(a.stage)||a.code.localeCompare(b.code));
+}
+function cvdProgramSelection(rows,options={}){
+  const codes=[...new Set(rows.map(r=>r.code))].sort((a,b)=>(a==='C-580-884'?-1:b==='C-580-884'?1:a.localeCompare(b)));
+  const code=codes.includes(options.code)?options.code:codes[0];
+  const mode=Object.hasOwn(cvdModes,options.mode)?options.mode:'f';
+  const phase=['p','crossp'].includes(mode)?'p':'f',cross=mode.startsWith('cross'),stage=mode==='stage';
+  const local=rows.filter(r=>r.code===code),possible=local.filter(r=>r.stage===phase&&(!stage||local.some(x=>x.year===r.year&&x.stage==='p')));
+  const target=possible.find(r=>r.year===options.year)||possible.at(-1)||null;
+  const older=target?possible.filter(r=>r.year<target.year):[];
+  const baseline=target&&!cross?(stage?local.find(r=>r.year===target.year&&r.stage==='p'):older.find(r=>r.year===options.prior)||older.at(-1))||null:null;
+  const chart=!target?[]:cross?codes.map(c=>rows.find(r=>r.code===c&&r.stage===phase&&r.year===target.year)).filter(Boolean):stage?[baseline,target].filter(Boolean):possible;
+  return {code,mode,codes,possible,older,target,baseline,chart,cross,stage};
+}
+function cvdProgramChart(root,params){
+  const rows=cvdProgramRows(remedies),panel=container('panel cvd-panel');
+  panel.id='cvd-program-chart';root.append(panel);
+  const state=()=>cvdProgramSelection(rows,{code:params.get('chartCase'),mode:params.get('chartMode'),year:params.get('chartYear'),prior:params.get('chartPrior')});
+  function change(name,value,reset=[]){
+    params.set(name,value);for(const k of reset)params.delete(k);
+    history.replaceState(null,'','#us/program?'+params);draw();
+  }
+  const field=(title,options,value,fn)=>{const s=picker('CVD '+title,options,value,fn);return container('cvd-field',el('span',title),s);};
+  const label=r=>[cvdShort[r.code]||ref.products[remedies.cases[r.code]]||r.code,r.year+'년',r.stage==='p'?'예비':'최종'].join(' · ');
+  const yearOptions=list=>list.map(r=>[r.year,r.year+'년']);
+  const pct=rateText,delta=x=>Number.isFinite(x)?(x>0?'+':'')+x.toFixed(2)+'%p':'비교 보류';
+  function draw(){
+    const v=state();panel.replaceChildren(el('h2','보조금 프로그램별 세율 기여도'),note('POSCO · CVD | 원심사의 공개 결정 메모에서 확인된 직접 요율만 집계합니다. 미확인·측정 불가·판단 유보는 0%가 아닙니다.'));
+    const fields=container('tools cvd-filters',field('품목',v.codes.map(c=>[c,(cvdShort[c]||ref.products[remedies.cases[c]]||c)+' · '+c]),v.code,x=>change('chartCase',x,['chartYear','chartPrior'])),field('비교 방식',Object.entries(cvdModes),v.mode,x=>change('chartMode',x,['chartYear','chartPrior'])));
+    if(v.target){
+      if(!v.cross&&!v.stage&&v.older.length)fields.append(field('기준 POR',yearOptions(v.older),v.baseline?.year,x=>change('chartPrior',x)));
+      fields.append(field('대상 POR',yearOptions(v.possible),v.target.year,x=>change('chartYear',x,['chartPrior'])));
+    }
+    panel.append(fields);
+    if(!v.target){panel.append(note('현재 선택에서 검토된 비교 자료가 없습니다. 다른 품목 또는 비교 방식을 선택하세요.'));return;}
+    const {target,baseline}=v;
+    const metric=(name,value)=>container('cvd-metric',el('span',name),el('strong',value));
+    panel.append(container('cvd-metrics',metric('관보 총세율 · '+label(target),pct(target.total)),metric('확인 수치 합계',pct(target.sum)),metric(baseline?'관보 총세율 증감':'관보 − 확인 합계',delta(baseline&&target.total!==null&&baseline.total!==null?cvdRound(target.total-baseline.total):baseline?null:target.gap))));
+    const max=Math.max(.01,...v.chart.flatMap(r=>[r.total||0,r.sum||0]));
+    const chart=container('cvd-bars');
+    const ns='http://www.w3.org/2000/svg';
+    const svgEl=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const [k,a] of Object.entries(attrs))e.setAttribute(k,a);return e;};
+    for(const r of v.chart){
+      const row=container('cvd-row'+(r.b===target.b?' cvd-focus':'')),info=container('cvd-row-title',el('strong',v.cross?label(r):r.year+' '+(r.stage==='p'?'예비':'최종')),el('span','관보 '+pct(r.total),'cvd-total'));
+      const track=container('cvd-track');
+      if(r.sum===null)track.append(note('집계 보류'));
+      else {
+        const svg=svgEl('svg',{viewBox:'0 0 1000 42',role:'img','aria-label':label(r)+' · 확인 수치 합계 '+pct(r.sum)+' · 관보 '+pct(r.total)});
+        svg.append(svgEl('rect',{x:0,y:0,width:1000,height:42,rx:5,fill:'#e8edf4'}));
+        let left=0;
+        for(const [k,[name,color]] of Object.entries(cvdGroups)){
+          const value=r.groups[k];if(!(value>0))continue;
+          const width=value/max*1000,rect=svgEl('rect',{x:left,y:0,width,height:42,fill:color});
+          const title=svgEl('title',{});title.textContent=name+' '+pct(value);rect.append(title);svg.append(rect);
+          if(width>=105){const t=svgEl('text',{x:left+width/2,y:26,'text-anchor':'middle',fill:'white','font-size':'20','font-weight':'600'});t.textContent=pct(value);svg.append(t);}
+          left+=width;
+        }
+        track.append(svg);
+      }
+      const stats=container('cvd-row-note',el('span','확인 합계 '+pct(r.sum)),el('span','차이 '+delta(r.gap)),el('span',r.unknown+'개 수치 미확인'));
+      if(r.items.some(x=>x.k==='ltar'&&x.status==='기타'))stats.append(el('span','LTAR 판단 보류','cvd-warning'));
+      if(r.duplicate)stats.append(el('span','중복 항목 · 집계 보류','cvd-warning'));
+      const t=remedies.totals?.[r.b],m=memoBy(r.b),notice=t&&remedies.records.find(x=>x.id===t.id&&x.cases.includes(r.code));
+      const sources=container('cvd-refs',link('결정 메모 '+r.b,recordUrl(m)));
+      if(notice&&t.p)sources.append(link('관보 '+t.id+' · '+t.p+'쪽','https://www.govinfo.gov/content/pkg/FR-'+notice.d+'/pdf/'+t.id+'.pdf#page='+t.p));
+      row.append(info,track,stats,sources);chart.append(row);
+    }
+    panel.append(chart,container('cvd-legend',...Object.entries(cvdGroups).map(([k,[name]])=>container('cvd-key',el('span','', 'cvd-dot cvd-'+k),el('span',name)))),note('막대는 확인된 프로그램 수치 합계이며 관보 총세율과 다를 수 있습니다. 차이는 기타 항목으로 임의 배분하지 않습니다. 기준 공개 판본 '+remedies.generated.slice(0,10)+' · 후판 C-580-888 (탄소·합금강).'));
+    if(v.cross&&v.chart.length<v.codes.length)panel.append(note('동일 POR·단계의 검토 자료가 없는 품목은 비교에서 제외했습니다.'));
+    const cols=v.cross?v.chart:[baseline,target].filter(Boolean);
+    const keys=[...new Set(cols.flatMap(r=>r.items.map(x=>x.k)))];
+    const values=(r,k)=>r.items.filter(x=>x.k===k),textValue=x=>Number.isFinite(x.rate)?pct(x.rate):x.k==='ltar'&&x.status==='기타'?'판단 보류':x.status||'수치 미확인';
+    const diff=!v.cross&&cols.length===2;
+    const lines=keys.map(k=>{const xs=cols.map(r=>values(r,k));const item=xs.flat()[0];
+      const cells=xs.map((arr,i)=>arr.length===1?container('cvd-cell',el('span',textValue(arr[0])),link('메모 '+arr[0].p+'쪽',recordUrl(memoBy(cols[i].b))+'#page='+arr[0].p)):arr.length?'중복 · 확인 필요':'미확인');
+      const d=diff&&xs.every(a=>a.length===1&&Number.isFinite(a[0].rate))?cvdRound(xs[1][0].rate-xs[0][0].rate):null;
+      return [item.name,...cells,...(diff?[delta(d)]:[])];
+    });
+    for(const [name,key] of [['확인 수치 합계','sum'],['관보 총세율','total'],['차이 · 관보 − 합계','gap']]){
+      const vv=cols.map(r=>r[key]);lines.push([name,...vv.map(n=>key==='gap'?delta(n):pct(n)),...(diff?[vv.every(Number.isFinite)?delta(cvdRound(vv[1]-vv[0])):'비교 보류']:[])]);
+    }
+    panel.append(el('h3','프로그램별 상세 비교'),note('동일 제도의 양쪽 수치가 모두 확인될 때만 증감을 계산합니다.'),usTable(['프로그램',...cols.map(label),...(diff?['증감']:[])],lines));
+    panel.append(internal('데이터 검증 · 근거 대조','us/audit','more'),internal('사건별 세율 추이','us/compare?case='+target.code,'more'));
+  }
+  draw();
+}
 function remedyView(root,view,params){
   const u=remedies;
   if(view==='weekly'){
@@ -162,6 +279,7 @@ function remedyView(root,view,params){
   }
   if(view==='list'||view==='records')return recordsView(root,view,params);
   if(view==='compare'||view==='compare/all')return compareView(root,view==='compare/all',params);
+  if(view==='program')cvdProgramChart(root,params);
   if(view==='audit'){
     auditTotals(root);
     const memos=u.records.filter(r=>r.barcode);
