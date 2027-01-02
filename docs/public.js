@@ -419,6 +419,46 @@ const icons={
 };
 const wide=matchMedia('(min-width:1240px)');
 const usViews=Object.assign({},...usSections.map(group=>group[1]));
+const workOrigin='https://carbon-intelligence.finlit-ai.cloud';
+// A browser carries the old site's fragment across its redirect. Never navigate
+// to a supplied URL. Only accept known report names and bounded route arguments.
+function legacyUS(hash){
+  const route=hash.slice(1),[view,...args]=route.split('/');
+  if(!route || route.length>512 || !/^[a-zA-Z0-9._:%/-]+$/.test(route))return '/#us';
+  if(Object.hasOwn(usViews,route))return '/#us/'+route;
+  if(view==='compare'&&args.length===1&&/^[AC]-\d{3}-\d{3}$/.test(args[0]))
+    return '/#us/compare?case='+args[0];
+  if(['alerts','risk','signals','report'].includes(view) || (Object.hasOwn(usViews,view)&&args.length))
+    return '/adcvd#'+route;
+  return '/#us';
+}
+function accountMenu(){
+  if(!finlit)return;
+  const entry=by('work-link'),menu=by('work-menu'),exit=by('sign-out');
+  const show=active=>{
+    menu.hidden=exit.hidden=!active;
+    entry.querySelector('span').textContent=active?'내 업무':'업무 로그인';
+  };
+  const refresh=async()=>{
+    try{
+      const response=await fetch('/api/viewer',{cache:'no-store',credentials:'same-origin'});
+      show(response.ok && (await response.json()).signed_in===true);
+    }catch{show(false);}
+  };
+  exit.onclick=async()=>{
+    exit.disabled=true;
+    try{
+      const res=await fetch('/logout',{method:'POST',credentials:'same-origin'});
+      if(!res.ok && res.status!==401)throw Error();
+      show(false);
+      for(const key of Object.keys(sessionStorage))if(key.startsWith('ci:adcvd:'))sessionStorage.removeItem(key);
+    }catch{exit.textContent='로그아웃 다시 시도';}
+    finally{exit.disabled=false;}
+  };
+  window.addEventListener('pageshow',e=>{if(e.persisted)refresh();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+  refresh();
+}
 function toggleSub(open){by('usmenu').hidden=!open;by('expand').setAttribute('aria-expanded',open);}
 function navigation(){
   for(const node of document.querySelectorAll('[data-icon]')){
@@ -469,6 +509,10 @@ function heading(id){
     document.title='EU 주간 비교 · Carbon Intelligence';
   }
   if(mode==='us'){
+    const target=Object.hasOwn(usViews,id)&&id!=='weekly'?id:'report';
+    const review=el('a',id==='procedures'?'절차문서 검토함':'AD/CVD 업무 분석','choice');
+    review.href=workOrigin+'/adcvd#'+target;
+    by('actions').append(review);
     toggleSub(true);
     const active=Object.hasOwn(usViews,id)?id:id?'cases':'weekly';
     by('usmenu').querySelector('[href="#us/'+active+'"]').setAttribute('aria-current','page');
@@ -505,7 +549,13 @@ function activate(){
   else window.scrollTo(0,0);
 }
 async function init(){
+  if(finlit && new URLSearchParams(location.search).get('from')==='adcvd'){
+    const target=legacyUS(location.hash);
+    if(target.startsWith('/adcvd#')){location.replace(target);return;}
+    history.replaceState(null,'',target);
+  }
   navigation();
+  accountMenu();
   const res=await fetch('./snapshot.json?v=20261227',{cache:'no-cache'});
   if(!res.ok)throw Error();
   content=await res.json();

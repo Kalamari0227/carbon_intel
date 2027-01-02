@@ -4,6 +4,8 @@
 
 철강·탄소·통상 분야의 공시, 시장 자료, 정책 일정과 무역구제 사건을 공개 원문에 연결합니다. 기관별 발표 시점과 자료 기준일은 다를 수 있습니다.
 
+핀릿 사이트에서 산업 브리핑과 미국 AD/CVD 자료를 함께 조회합니다. [업무 로그인](https://carbon-intelligence.finlit-ai.cloud/analysis)을 통해 권한이 있는 사용자만 일일 분석과 검토함을 열 수 있습니다. 기존 AD/CVD 주소와 공개 결정 메모 링크도 통합 사이트로 연결됩니다.
+
 ## 산업과 시장
 
 - [산업별 지표](https://carbon-intelligence.finlit-ai.cloud/#analysis)에서 32개 주제별로 관련 공시 수치와 공식 자료를 찾습니다. [포스코 공시](https://carbon-intelligence.finlit-ai.cloud/#company)는 법인·기간·단위와 출처를, [철강사 비교](https://carbon-intelligence.finlit-ai.cloud/#brief/peers)는 전기로 투자 단계와 발표 시점을 보여 줍니다.

@@ -22,7 +22,7 @@ const refTypes={supp:'추가 질의',brief:'의견서',rebuttal:'반박서',veri
 const usBase=()=> 'https://github.com/Kalamari0227/USADCVD/blob/'+remedies.revision+'/';
 const memoBy=b=>remedies.records.find(r=>r.barcode===b);
 const product=r=>ref.products[r.p[0]]||r.p[0];
-const recordUrl=r=>r.barcode?usBase()+'memos/'+r.barcode+'.pdf':usUrl({day:r.d,code:r.id.split(':')[0]});
+const recordUrl=r=>r.barcode?(finlit&&/^\d{7}-\d{2}$/.test(r.barcode)?'/memos/':usBase()+'memos/')+r.barcode+'.pdf':usUrl({day:r.d,code:r.id.split(':')[0]});
 const rateText=n=>Number.isFinite(n)?n.toFixed(2)+'%':'수치 미확인';
 const shortRecord=r=>[r.d,product(r),r.t,r.per,r.k].filter(Boolean).join(' · ');
 function usTable(headers,rows){

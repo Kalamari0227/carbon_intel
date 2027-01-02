@@ -45,6 +45,12 @@ small{display:block;font-size:12px}
 #tabs #tab-search[aria-current],#tabs #tab-search:hover{border-color:var(--ring)}
 kbd{font-family:inherit;border:var(--line);border-radius:4px;padding:0 6px}
 .navfoot{margin-top:auto;border-top:var(--line);padding:12px 0 16px;font-size:13px}
+#work-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;white-space:nowrap;padding:7px 12px;border:var(--line);border-radius:var(--radius);font-size:13px;font-weight:600;text-decoration:none}
+#work-link:hover,#sign-out:hover{background:var(--secondary)}
+#work-link svg{width:15px;height:15px}
+#sign-out{border:0;background:transparent;box-shadow:none;width:100%;text-align:left;font-size:13px;padding:8px 12px}
+#tabs #work-menu{padding-bottom:12px;border-bottom:var(--line)}
+@media(max-width:640px){header #stamp{display:none}#work-link{margin-left:auto;font-size:12px;padding:7px 9px}}
 .usnav{display:flex;align-items:center;position:relative}
 .usnav a{flex:1;padding-right:34px!important}
 .usnav button,#toggle,.close{border:0;padding:6px;box-shadow:none;background:transparent;display:grid;place-items:center;min-height:32px;width:32px}

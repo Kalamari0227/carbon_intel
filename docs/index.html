@@ -4,26 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://carbon-intelligence.srv1716940.hstgr.cloud/public/updates.json; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://carbon-intelligence.finlit-ai.cloud/public/updates.json; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="글로벌 철강 생산과 수요, 철강 탈탄소, 에너지 전환에 관한 보고서를 찾고 EU 통상정책과 시행 일정을 확인하세요.">
 <link rel="icon" href="./mark.svg?v=4">
 <title>Carbon Intelligence · 철강·탄소 통상 브리핑</title>
-<link rel="stylesheet" href="./public.css?v=20261230-industry3">
+<link rel="stylesheet" href="./public.css?v=20270102-site">
 <link rel="stylesheet" href="./procedures.css">
 <script defer src="./procedures.js?v=industry2"></script>
-<script defer src="./brief.js?v=20261230-industry2"></script>
-<script defer src="./research.js?v=20261230-industry2"></script>
-<script defer src="./remedies.js?v=20261230-industry2"></script>
-<script defer src="./workspace.js?v=20261230-industry2"></script>
-<script defer src="./public.js?v=20261230-industry2"></script>
+<script defer src="./brief.js?v=20270102-site"></script>
+<script defer src="./research.js?v=20270102-site"></script>
+<script defer src="./remedies.js?v=20270102-site"></script>
+<script defer src="./workspace.js?v=20270102-site"></script>
+<script defer src="./public.js?v=20270102-site"></script>
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
 <aside id="rail">
-<nav id="tabs" aria-label="공개판 메뉴">
+<nav id="tabs" aria-label="주 메뉴">
 <a href="#brief" class="brand"><img src="./mark.svg?v=4" alt="" width="28" height="28">Carbon Intelligence</a>
 <div class="navbody">
 <a href="#search" id="tab-search" data-icon="find">통합검색 <kbd>/</kbd></a>
+<div id="work-menu" hidden>
+<h2>내 업무</h2>
+<a href="/analysis" data-icon="chart">POSCO 일일 분석</a>
+<a href="/briefing" data-icon="globe">EU 영향 브리핑</a>
+<a href="/adcvd#procedures" data-icon="scale">AD/CVD 검토함</a>
+<a href="/account" data-icon="lock">계정 관리</a>
+</div>
 <h2>분석</h2>
 <a href="#brief" id="tab-brief" data-icon="paper">산업 브리핑</a>
 <a href="#brief/weekly" id="tab-weekly" data-icon="globe">EU 주간 비교</a>
@@ -46,7 +53,7 @@
 </div>
 <div class="navfoot">
 <a href="https://github.com/Kalamari0227/carbon_intel" target="_blank" rel="noreferrer" data-icon="code">GitHub 저장소 ↗</a>
-<a href="https://carbon-intelligence.srv1716940.hstgr.cloud/analysis" rel="noreferrer" data-icon="lock">업무용 로그인 ↗</a>
+<button type="button" id="sign-out" hidden>로그아웃</button>
 </div>
 </nav>
 </aside>
@@ -54,7 +61,8 @@
 <dialog id="notice" aria-label="공고·결정 메모 상세"><button class="close" data-icon="close" aria-label="상세 닫기"></button><article></article></dialog>
 <header><button id="toggle" data-icon="panel" aria-label="메뉴 열기 또는 접기" aria-controls="tabs"></button>
 <div class="crumb"><span id="section"></span><span data-icon="chevron"></span><strong id="current"></strong></div>
-<a id="stamp" href="#sources" role="status">공개 자료를 불러오는 중</a></header>
+<a id="stamp" href="#sources" role="status">공개 자료를 불러오는 중</a>
+<a id="work-link" href="https://carbon-intelligence.finlit-ai.cloud/analysis" data-icon="lock"><span>업무 로그인</span></a></header>
 <main class="wrap" id="main" tabindex="-1">
 <section class="heading"><div><h1 id="title">철강·탄소 통상 브리핑</h1><p id="intro"></p></div><div id="actions" class="tools"></div></section>
 <div id="alerts" role="status"></div>

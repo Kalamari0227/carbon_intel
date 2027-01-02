@@ -1,6 +1,6 @@
 'use strict';
 const finlit=location.origin==='https://carbon-intelligence.finlit-ai.cloud';
-const feedUrl=finlit?'/public/updates.json':'https://carbon-intelligence.srv1716940.hstgr.cloud/public/updates.json';
+const feedUrl=finlit?'/public/updates.json':'https://carbon-intelligence.finlit-ai.cloud/public/updates.json';
 let ref,edition,online=false,research,remedies,remedyEvidence;
 const entries=Object.entries;
 const kst=s=>s?new Date(Date.parse(s)+32400000).toISOString().slice(0,16).replace('T',' ')+' KST':'확인 전';
