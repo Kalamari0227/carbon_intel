@@ -423,21 +423,17 @@ const workOrigin='https://carbon-intelligence.finlit-ai.cloud';
 // A browser carries the old site's fragment across its redirect. Never navigate
 // to a supplied URL. Only accept known report names and bounded route arguments.
 function legacyUS(hash){
-  const route=hash.slice(1),[view,...args]=route.split('/');
-  if(!route || route.length>512 || !/^[a-zA-Z0-9._:%/-]+$/.test(route))return '/#us';
-  if(Object.hasOwn(usViews,route))return '/#us/'+route;
-  if(view==='compare'&&args.length===1&&/^[AC]-\d{3}-\d{3}$/.test(args[0]))
-    return '/#us/compare?case='+args[0];
-  if(['alerts','risk','signals','report'].includes(view) || (Object.hasOwn(usViews,view)&&args.length))
-    return '/adcvd#'+route;
+  const route=hash.slice(1),view=route.split('/')[0];
+  if(!route || route.length>512 || !/^[a-zA-Z0-9._:()%/-]+$/.test(route))return route?'/#us':'/adcvd#cases';
+  if(!route.includes('..') && (['alerts','risk','signals','report'].includes(view) ||
+      (view!=='weekly' && Object.hasOwn(usViews,view)))) return '/adcvd#'+route;
   return '/#us';
 }
 function accountMenu(){
   if(!finlit)return;
-  const entry=by('work-link'),menu=by('work-menu'),exit=by('sign-out');
+  const menu=by('account'),exit=by('sign-out');
   const show=active=>{
     menu.hidden=exit.hidden=!active;
-    entry.querySelector('span').textContent=active?'내 업무':'업무 로그인';
   };
   const refresh=async()=>{
     try{
@@ -470,6 +466,11 @@ function navigation(){
   const fit=()=>{drawer.close();(wide.matches?by('rail'):drawer).append(menu);by('toggle').setAttribute('aria-expanded',wide.matches&&!document.body.classList.contains('collapsed'));};
   fit();wide.addEventListener('change',fit);
   for(const [k,name] of entries(usViews))by('usmenu').append(internal(name,'us/'+k,'sub'));
+  for(const [target,title] of [['alerts','보조금 조기경보'],['signals','자동 탐지 후보'],['risk','차기 심사 위험']]){
+    const link=el('a',title,'sub');
+    link.href=workOrigin+'/adcvd#'+target;
+    by('usmenu').append(link);
+  }
   by('expand').onclick=()=>toggleSub(by('usmenu').hidden);
   by('toggle').onclick=()=>{
     if(wide.matches){document.body.classList.toggle('collapsed');fit();}
@@ -508,9 +509,16 @@ function heading(id){
     by('intro').textContent='EU 공식 자료의 주간 변화와 KOTRA 발간호별 비교를 확인합니다.';
     document.title='EU 주간 비교 · Carbon Intelligence';
   }
+  if(mode==='policies'||mode==='library'){
+    const link=el('a',mode==='policies'?'분야별 일정 검색':'기관별 자료 검색','choice');
+    link.href=workOrigin+'/'+mode;
+    by('actions').append(link);
+  }
   if(mode==='us'){
-    const target=Object.hasOwn(usViews,id)&&id!=='weekly'?id:'report';
-    const review=el('a',id==='procedures'?'절차문서 검토함':'AD/CVD 업무 분석','choice');
+    let target=Object.hasOwn(usViews,id)&&id!=='weekly'?id:'report';
+    const caseId=new URLSearchParams(location.hash.split('?')[1]).get('case');
+    if(target==='compare' && /^[AC]-\d{3}-\d{3}$/.test(caseId))target+='/'+caseId;
+    const review=el('a',id==='procedures'?'절차문서와 후보 보기':'AD/CVD 상세 분석','choice');
     review.href=workOrigin+'/adcvd#'+target;
     by('actions').append(review);
     toggleSub(true);

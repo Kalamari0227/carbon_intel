@@ -8,14 +8,14 @@
 <meta name="description" content="글로벌 철강 생산과 수요, 철강 탈탄소, 에너지 전환에 관한 보고서를 찾고 EU 통상정책과 시행 일정을 확인하세요.">
 <link rel="icon" href="./mark.svg?v=4">
 <title>Carbon Intelligence · 철강·탄소 통상 브리핑</title>
-<link rel="stylesheet" href="./public.css?v=20270102-site">
+<link rel="stylesheet" href="./public.css?v=20270103-open">
 <link rel="stylesheet" href="./procedures.css">
 <script defer src="./procedures.js?v=industry2"></script>
-<script defer src="./brief.js?v=20270102-site"></script>
-<script defer src="./research.js?v=20270102-site"></script>
-<script defer src="./remedies.js?v=20270102-site"></script>
-<script defer src="./workspace.js?v=20270102-site"></script>
-<script defer src="./public.js?v=20270102-site"></script>
+<script defer src="./brief.js?v=20270103-open"></script>
+<script defer src="./research.js?v=20270103-open"></script>
+<script defer src="./remedies.js?v=20270103-open"></script>
+<script defer src="./workspace.js?v=20270103-open"></script>
+<script defer src="./public.js?v=20270103-open"></script>
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
@@ -24,12 +24,12 @@
 <a href="#brief" class="brand"><img src="./mark.svg?v=4" alt="" width="28" height="28">Carbon Intelligence</a>
 <div class="navbody">
 <a href="#search" id="tab-search" data-icon="find">통합검색 <kbd>/</kbd></a>
-<div id="work-menu" hidden>
-<h2>내 업무</h2>
-<a href="/analysis" data-icon="chart">일일 영향 분석</a>
-<a href="/briefing" data-icon="globe">EU 영향 브리핑</a>
-<a href="/adcvd#procedures" data-icon="scale">AD/CVD 검토함</a>
-<a href="/account" data-icon="lock">계정 관리</a>
+<div id="work-menu">
+<h2>상세 분석</h2>
+<a href="https://carbon-intelligence.finlit-ai.cloud/analysis" data-icon="chart">일일 영향 분석</a>
+<a href="https://carbon-intelligence.finlit-ai.cloud/briefing" data-icon="globe">EU 영향 브리핑</a>
+<a href="https://carbon-intelligence.finlit-ai.cloud/adcvd#cases" data-icon="scale">미국 AD/CVD 상세</a>
+<a href="https://carbon-intelligence.finlit-ai.cloud/adcvd#procedures" data-icon="paper">ACCESS 절차문서</a>
 </div>
 <h2>분석</h2>
 <a href="#brief" id="tab-brief" data-icon="paper">산업 브리핑</a>
@@ -37,7 +37,7 @@
 <a href="#events" id="tab-events" data-icon="paper">사건 분석</a>
 <a href="#analysis" id="tab-analysis" data-icon="chart">산업별 지표 <span></span></a>
 <a href="#company" id="tab-company" data-icon="building">포스코 공시 <span></span></a>
-<div class="usnav"><a href="#us" id="tab-us" data-icon="scale">미국 AD/CVD <span></span></a><button id="expand" aria-label="미국 AD/CVD 하위 메뉴" aria-controls="usmenu" aria-expanded="false" data-icon="chevron"></button></div>
+<div class="usnav"><a href="#us" id="tab-us" data-icon="scale">미국 AD/CVD 요약 <span></span></a><button id="expand" aria-label="미국 AD/CVD 하위 메뉴" aria-controls="usmenu" aria-expanded="false" data-icon="chevron"></button></div>
 <div id="usmenu" hidden></div>
 <h2>자료실</h2>
 <a href="#library" id="tab-library" data-icon="layers">통합 자료실</a>
@@ -53,6 +53,7 @@
 </div>
 <div class="navfoot">
 <a href="https://github.com/Kalamari0227/carbon_intel" target="_blank" rel="noreferrer" data-icon="code">GitHub 저장소 ↗</a>
+<a href="/account" id="account" hidden data-icon="lock">계정 관리</a>
 <button type="button" id="sign-out" hidden>로그아웃</button>
 </div>
 </nav>
@@ -62,7 +63,7 @@
 <header><button id="toggle" data-icon="panel" aria-label="메뉴 열기 또는 접기" aria-controls="tabs"></button>
 <div class="crumb"><span id="section"></span><span data-icon="chevron"></span><strong id="current"></strong></div>
 <a id="stamp" href="#sources" role="status">공개 자료를 불러오는 중</a>
-<a id="work-link" href="https://carbon-intelligence.finlit-ai.cloud/analysis" data-icon="lock"><span>업무 로그인</span></a></header>
+<a id="work-link" href="https://carbon-intelligence.finlit-ai.cloud/analysis" data-icon="chart"><span>일일 분석</span></a></header>
 <main class="wrap" id="main" tabindex="-1">
 <section class="heading"><div><h1 id="title">철강·탄소 통상 브리핑</h1><p id="intro"></p></div><div id="actions" class="tools"></div></section>
 <div id="alerts" role="status"></div>
